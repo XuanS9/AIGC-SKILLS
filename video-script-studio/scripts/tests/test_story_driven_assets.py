@@ -10,11 +10,11 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-REF = ROOT / 'references'
+from studio_documents import ref
 sys.path.insert(0, str(ROOT / 'scripts'))
 import asset_basis_lint as basis_lint
 
-EXAMPLE = REF / 'template-story-driven-assets.md'
+EXAMPLE = ref('template-story-driven-assets.md')
 FEATURES = {
     '顾禾': ('C', ['两侧袖口收束且完整']),
     '闻柯': ('C', ['闻柯，45岁男性']),
@@ -42,11 +42,11 @@ class StoryDrivenAssetExampleTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.document = EXAMPLE.read_text(encoding='utf-8')
-        template = (REF / 'template-character-asset-delivery.md').read_text(encoding='utf-8')
+        template = (ref('template-character-asset-delivery.md')).read_text(encoding='utf-8')
         code = re.search(r'```python\n(def validate_character_sheet\(text\):.*?)\n```',
                          template, re.S).group(1)
         namespace = {}
-        exec(compile(code, str(REF / 'template-character-asset-delivery.md'), 'exec'), namespace)
+        exec(compile(code, str(ref('template-character-asset-delivery.md')), 'exec'), namespace)
         cls.validate_character = staticmethod(namespace['validate_character_sheet'])
 
     def test_example_has_four_complete_copyable_asset_prompts(self):
@@ -62,7 +62,7 @@ class StoryDrivenAssetExampleTests(unittest.TestCase):
                 self.assertEqual(self.validate_character(body), [])
 
     def test_base_features_are_in_real_prompts(self):
-        findings = basis_lint.check(registry(), REF)
+        findings = basis_lint.check(registry(), EXAMPLE.parent)
         self.assertEqual([f for f in findings if f[0] == 'FAIL'], [])
         self.assertTrue(any(f[0] == 'WARN' and 'derived' in f[2] for f in findings))
 

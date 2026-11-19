@@ -4,7 +4,7 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-TEMPLATE = ROOT / 'references/template-character-asset-delivery.md'
+TEMPLATE = ROOT / 'references/asset/template-character-asset-delivery.md'
 
 
 class CharacterAssetTemplateTests(unittest.TestCase):
@@ -174,6 +174,23 @@ class CharacterAssetTemplateTests(unittest.TestCase):
             self.assertNotIn('Voice Description', prompt)
             for unwanted in ('负面提示词', '不要 CG', '塑料感', '过度磨皮', '蜡像'):
                 self.assertNotIn(unwanted, prompt)
+
+class VoiceprintWaveformAlwaysRequiredTests(unittest.TestCase):
+    """User decision 2026-11-12: every character asset image carries a voiceprint waveform."""
+    def test_waveform_has_no_exception(self):
+        text = TEMPLATE.read_text(encoding='utf-8')
+        self.assertIn('声纹波形是每张人物角色资产图的必备项', text)
+        self.assertIn('都不能连带删掉波形', text)
+        self.assertIn('声纹波形（无例外）', text)
+
+    def test_animal_creature_assets_have_no_waveform_or_voice(self):
+        text = TEMPLATE.read_text(encoding='utf-8')
+        self.assertIn('动物/生物 `B` 资产不加声纹波形、音色标签和音色描述', text)
+        creature = text.split('### 生物/植物 `B`')[1].split('### 道具 `P`')[0]
+        self.assertIn('不加声纹波形、音色标签和音色描述', creature)
+        block = creature.split('```text')[1].split('```')[0]
+        self.assertNotIn('声纹', block)
+        self.assertNotIn('Voice', block)
 
 
 if __name__ == '__main__':

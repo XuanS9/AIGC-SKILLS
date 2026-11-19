@@ -198,7 +198,7 @@ class Settings:
     extension_mode: str | None = None
 
 
-SPECS_DEFAULT = Path(__file__).resolve().parent.parent / "references" / "model-specs.json"
+SPECS_DEFAULT = Path(__file__).resolve().parent.parent / "references" / "platform" / "model-specs.json"
 
 _SETTINGS_PATTERNS = {
     "ar": re.compile(r"(?:aspect[\s_-]*ratio|画幅|宽高比)\**\s*[:：]\s*\**\s*([^\s,，｜|*]+)", re.I),
@@ -310,7 +310,7 @@ def snapshot_age_finding(index: dict) -> "Finding | None":
         return Finding(
             "INFO", "stale-specs-snapshot", f"{stamp} ({age}d old)",
             "Specs snapshot exceeds the 30-day trust window — enum verdicts "
-            "below may be stale. Update references/model-specs.json with a newer "
+            "below may be stale. Update references/platform/model-specs.json with a newer "
             "local snapshot in the same schema, or supply one with --specs. "
             "This linter does not fetch current platform data.")
     return None
@@ -663,7 +663,7 @@ def structural_lint(text: str, settings: Settings, spec: dict | None,
                 "INFO", "enums-not-checked", "",
                 "No model specification available — aspect ratio / "
                 "resolution / mode / duration legality not checked. Pass "
-                "--model <id> to validate against references/model-specs.json, "
+                "--model <id> to validate against references/platform/model-specs.json, "
                 "or add --specs <path> for another local snapshot."))
         return findings
 
@@ -1072,7 +1072,7 @@ def main() -> int:
                         help="Duration default in seconds per Clip; conflicts with file declarations fail")
     parser.add_argument("--specs", type=Path, default=SPECS_DEFAULT,
                         help="Path to a local model-specs.json (default: "
-                             "references/model-specs.json relative to the skill directory)")
+                             "references/platform/model-specs.json relative to the skill directory)")
     parser.add_argument("--asset-registry", type=Path,
                         help="Project asset-registry.json; check exact cross-batch "
                              "asset names (platform slots are checked separately)")
@@ -1123,7 +1123,7 @@ def main() -> int:
         age_finding = snapshot_age_finding(index)
         if not index:
             print(f"ERROR: specs file missing or invalid: {args.specs} — "
-                  "provide a valid local snapshot at references/model-specs.json "
+                  "provide a valid local snapshot at references/platform/model-specs.json "
                   "in the skill directory, or pass --specs /path/to/model-specs.json",
                   file=sys.stderr)
             return 2

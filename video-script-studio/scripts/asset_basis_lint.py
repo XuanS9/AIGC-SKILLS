@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Literal checks for asset design-basis records (references/asset-design-basis.md).
+"""Literal checks for asset design-basis records (references/asset/asset-design-basis.md).
 
 Checks, per C/B/P/S asset in asset-registry.json:
   - a design_basis record exists, with the required keys for its type;
@@ -80,9 +80,13 @@ def prompt_body(section: str) -> str:
     return '\n'.join(blocks) if fenced else section
 
 
-def check(registry: dict, root: Path) -> list[tuple[str, str, str]]:
+def check(registry: dict, root: Path, only=None) -> list[tuple[str, str, str]]:
+    """only: optional handles/names of this round's new or changed assets; others are skipped."""
     findings = []
+    wanted = {str(x).strip() for x in only or [] if str(x).strip()}
     for asset in registry.get('assets', []):
+        if wanted and not ({asset.get('handle'), asset.get('name')} & wanted):
+            continue
         kind = asset_type(asset)
         if kind is None:
             continue
@@ -144,6 +148,8 @@ def main(argv=None) -> int:
     parser.add_argument('--asset-registry', required=True, type=Path)
     parser.add_argument('--project-root', type=Path,
                         help='base for prompt_file paths (default: registry folder)')
+    parser.add_argument('--only', action='append', metavar='HANDLE',
+                        help="check only this round's new/changed asset (handle or name); repeatable")
     args = parser.parse_args(argv)
     try:
         registry = json.loads(args.asset_registry.read_text(encoding='utf-8'))
@@ -151,7 +157,13 @@ def main(argv=None) -> int:
         print(f'ERROR: cannot read registry: {exc}', file=sys.stderr)
         return 2
     root = args.project_root or args.asset_registry.parent
-    findings = check(registry, root)
+    if args.only:
+        known = {a.get(k) for a in registry.get('assets', []) for k in ('handle', 'name')}
+        unknown = [x for x in args.only if x not in known]
+        if unknown:
+            print(f'ERROR: --only not in registry: {unknown}', file=sys.stderr)
+            return 2
+    findings = check(registry, root, args.only)
     for severity, label, message in findings:
         print(f'{severity}: {label}: {message}')
     fails = sum(1 for f in findings if f[0] == 'FAIL')

@@ -6,7 +6,7 @@ Chinese (block labels, fields and prose); dialogue lines stay in English. Dialog
 [声音] as '起s-止s｜说话人＋状态＋说：{English line}', never in the action
 segments. A clip with people opens on a ~1 s positioning shot whose
 '0s-1s｜<名字>轻声：{Hm.}' line fixes the blocking (Hell Grind 'hm' trick).
-See references/template-general-director-2-5.md § 1 块结构.
+See references/compiler/template-general-director-2-5.md § 1 块结构.
 
 Input: one raw prompt, one fenced prompt with metadata outside, or multiple
 '# Clip 1-1｜name' sections, each containing exactly one fenced prompt.
@@ -259,10 +259,13 @@ def check_clip(clip: ClipText, duration: Decimal | None = None) -> tuple[list[st
         errors.append(f'无对白片段须在 [声音] 写“{NO_DIALOGUE}”')
     if dialogue and NO_DIALOGUE in audio:
         errors.append('既有台词又声明无对白')
-    if dialogue and not re.search(r'对白语言\s*[:：]', audio):
-        errors.append('有台词时 [声音] 须写 “对白语言：英语。”')
-    if any(re.search(r'[\u4e00-\u9fff]', line) for line in dialogue):
-        errors.append('台词原句用英文：{…} 内不写中文')
+    lang_match = re.search(r'对白语言\s*[:：]\s*([^\n。；，,.;]+)', audio)
+    if dialogue and not lang_match:
+        errors.append('有台词时 [声音] 须写 “对白语言：英语。”（或实际对白语言，如“对白语言：中文。”）')
+    declared_lang = lang_match.group(1).strip() if lang_match else '英语'
+    allows_cjk = bool(re.search(r'中文|汉语|普通话|粤语|国语|日语|韩语|Chinese|Japanese|Korean', declared_lang, re.I))
+    if not allows_cjk and any(re.search(r'[\u4e00-\u9fff]', line) for line in dialogue):
+        errors.append('已声明英文对白：{…} 内不写中文（中文对白项目请在 [声音] 声明“对白语言：中文。”）')
     music = [m for m in MUSIC.findall(clip.body) if re.search(r'music|score|song|melody|BGM|音乐|配乐|旋律|乐', m, re.I)]
     if any(re.search(r'\bno\b|无|不要|没有|silence', m, re.I) for m in music):
         errors.append('静音不写进 () 音乐括号：() 是音乐通道；在 [声音] 末尾写 NO BGM')
@@ -276,7 +279,7 @@ def check_clip(clip: ClipText, duration: Decimal | None = None) -> tuple[list[st
     voice = re.compile(r'(?:固定声线|音色描述|音色|Voice Description|Vocal profile|Voice)\s*[:：]', re.I)
     for name in ('生成目标', '具体情节', '视觉风格', '镜头', '保持一致'):
         if voice.search(parts[name]):
-            errors.append(f'音色描述只写在 [参考资产]/[角色]，不放 [{name}]')
+            errors.append(f'音色描述不放 [{name}]：@ 已建资产的音色随资产承载，不重复；无参考人物的音色写在 [角色]')
     errors.extend(readability_errors(clip.body, parts, segments))
     return errors, dialogue
 
@@ -352,8 +355,12 @@ def segment_errors(scene: str, segments: list, duration) -> list[str]:
         for name, values in seg['fields'].items():
             if name != '_stray' and (len(values) != 1 or not values[0].strip()):
                 errors.append(f'{label}：{name}行须非空且只出现一次')
-        if seg['end_state'] is None:
-            errors.append(f'{label}：须以 “→ 结束：” 收尾')
+        # Internal cuts carry their results in the performance; only the Clip tail
+        # requires a separate state line. Optional internal bridge states remain valid.
+        if seg is segments[-1] and not (seg['end_state'] or '').strip():
+            errors.append(f'{label}：Clip 最后一个时间段须以非空的 “→ 结束：” 收尾')
+        elif seg['end_state'] is not None and not seg['end_state'].strip():
+            errors.append(f'{label}：可选的 “→ 结束：” 行须非空')
         if '对白' in seg['fields']:
             errors.append(f'{label}：台词不写在段内；移到 [声音]：“{label}｜说话人＋状态＋说：{{English line}}”，'
                           '段内 演出 只写看得见的说话动作（张口、气息、姿态）')
@@ -413,7 +420,7 @@ def positive_duration(value: str) -> Decimal:
 
 
 # Higgsfield / Dreamina Seedance 2.5 model-readability rules
-# (references/template-general-director-2-5.md § 模型可读性).
+# (references/compiler/template-general-director-2-5.md § 模型可读性).
 HANDLE = re.compile(r'@[^\s，。；、：:,;.（）()「」【】\[\]{}<>｜|]+?(?=对应|[\s，。；、：:,;.（）()「」【】\[\]{}<>｜|]|$)')
 META_TERMS = re.compile(
     r'镜头\s*\d+|落幅|起幅|机位|关系中景|关系全景|关系近景|省略[^，。；]{0,12}|'
@@ -439,7 +446,7 @@ def asset_header_errors(parts: dict, names: list[str]) -> list[str]:
             continue
         if len(handles) != 1 or not re.fullmatch(
                 r'\s*@[^\s，。；、：:,;.（）()「」【】\[\]{}<>｜|]+\s*对应\s*[^@\n。；｜|]+。[^@\n]*', line):
-            errors.append('[参考资产] 每行必须以 @资产 开头，写“@资产 对应 名称。介绍/本段状态/参考用途：…”；不加类型前缀或第二个标签')
+            errors.append('[参考资产] 每行必须以 @资产 开头，写“@资产 对应 名称。本段状态/参考用途：…”；不加类型前缀或第二个标签')
         found.extend(handles)
     if len(found) != len(set(found)):
         errors.append('[参考资产] 同一 @资产 只列一次，不重复添加槽位')
@@ -452,6 +459,58 @@ def asset_header_errors(parts: dict, names: list[str]) -> list[str]:
         if handles:
             errors.append(f'[{name}] 出现素材调用名 {handles[0]}：@ 只放在开头 [参考资产]，其余块用名称')
     return errors
+
+
+def mapped_names(header: str) -> list[str]:
+    """Names mapped by '@资产 对应 名称。' lines (established assets)."""
+    return [m.group(1).strip() for m in re.finditer(r'^\s*@\S+?\s*对应\s*([^@\n。；｜|]+)。', header, re.M)]
+
+
+def cast_names(chars: str) -> list[str]:
+    """Names listed after '只有 N 人，不出现其他人：'."""
+    m = re.search(r'^\s*只有\s*\d+\s*人[^：:\n]*[：:]\s*([^\n。]+)', chars, re.M)
+    if not m:
+        return []
+    return [n.strip() for n in re.split(r'[、，,和与及]', m.group(1)) if n.strip()]
+
+
+ASSET_RESTATE = re.compile(r'介绍\s*[:：]|身高\s*\d|体长|翼展|音色\s*[:：]|Voice\s*[:：]', re.I)
+GAZE_AT = '(?:与|和|跟)\\s*{n}\\s*对视|(?:看向|看着|望向|盯着|注视)[^，。；]{{0,8}}{n}|(?:目光|视线)[^，。；]{{0,6}}(?:停在|落在|回到|锁在|对上)[^，。；]{{0,4}}{n}'
+
+
+def asset_restatement_warnings(text: str) -> list[str]:
+    """@ means the asset already exists; asset lines carry only state and reference use."""
+    warnings = []
+    for clip in parse_clips(text):
+        header = next((c for n, _, c in split_blocks(clip.body) if n == '参考资产'), '')
+        for line in header.splitlines():
+            hit = ASSET_RESTATE.search(line) if line.lstrip().startswith('@') else None
+            if hit:
+                handle = HANDLE.findall(line)[0]
+                warnings.append(f'{clip.name}: [参考资产] {handle} 重复资产信息（“{hit.group(0)}”）；@ 表示资产已建立，身份/外观/身高/体长/音色由资产承载，资产行只写本段状态与参考用途')
+    return warnings
+
+
+def offscreen_gaze_warnings(text: str) -> list[str]:
+    """Single-person shots: eye contact is cut together, not acted with someone off screen."""
+    warnings = []
+    for clip in parse_clips(text):
+        blocks = {n: c for n, _, c in split_blocks(clip.body)}
+        names = cast_names(blocks.get('角色', ''))
+        if len(names) < 2:
+            continue
+        for seg in split_segments(blocks.get('具体情节', '')):
+            if not seg['full']:
+                continue
+            framed = ' '.join(seg['fields'].get('摄影', []))
+            acted = ' '.join(seg['fields'].get('演出', []) + seg['fields'].get('互动', []) + [seg['end_state'] or ''])
+            for name in names:
+                if name in framed:
+                    continue
+                if re.search(GAZE_AT.format(n=re.escape(name)), acted):
+                    warnings.append(f"{clip.name} {seg['start']}s-{seg['end']}s: {name} 不在本镜画面中，却写了与其对视/注视；单人镜头只写视线落在画面哪一侧镜头外、偏高或偏低，对视靠两镜剪辑完成")
+                    break
+    return warnings
 
 
 def readability_errors(body: str, parts: dict, segments: list) -> list[str]:
@@ -480,8 +539,13 @@ def readability_errors(body: str, parts: dict, segments: list) -> list[str]:
     if chars and not count:
         errors.append('[角色] 首行须写人数：“只有 N 人，不出现其他人：…”')
     people = int(count.group(1)) if count else 0
-    if people >= 2 and len(re.findall(r'身高\s*\d{3}\s*cm', chars + '\n' + parts.get('参考资产', ''))) < people:
-        errors.append(f'[角色] 写了 {people} 人，须在 [参考资产] 或 [角色] 给每个人写身高（cm），防止身高趋同；生物不算人数，可写体长')
+    # @ means an established asset: its height lives in the asset, not the prompt.
+    mapped = set(mapped_names(parts.get('参考资产', '')))
+    listed = cast_names(chars)
+    unmapped = [n for n in listed if n not in mapped] if listed else None
+    need = people if unmapped is None else min(people, len(unmapped))
+    if people >= 2 and need and len(re.findall(r'身高\s*\d{3}\s*cm', chars + '\n' + parts.get('参考资产', ''))) < need:
+        errors.append(f'[角色] 写了 {people} 人，其中 {need} 人无参考资产，须在 [角色] 给无参考人物写身高（cm），防止身高趋同；@ 已建资产的身高由资产承载，生物不算人数')
     if '场景' in parts and '场景只含参考所示内容' not in parts['场景']:
         errors.append('[场景] 须写 “场景只含参考所示内容，不增加家具或房间。”')
     return errors
@@ -510,20 +574,23 @@ def shot_size(size: str) -> str | None:
 # micro-moves "10–15 cm over 7 seconds"). Starting heuristics, WARN only.
 CAMERA_MOVES = [
     (re.compile(r'固定|定镜|锁定'), 0, '固定'),
-    (re.compile(r'微推|微拉|轻推|轻拉'), Decimal(3), '微推/微拉'),
+    (re.compile(r'微推|微拉|轻推|轻拉'), Decimal(2), '微推/微拉'),
     (re.compile(r'环绕|绕拍|弧线'), Decimal(4), '环绕'),
     (re.compile(r'升降|升起|下降|摇臂|揭示'), Decimal(5), '升降/揭示'),
-    (re.compile(r'横移|跟拍|跟随|平移|追拍'), Decimal(3), '横移/跟拍'),
-    (re.compile(r'推近|推进|拉远|后拉|前推'), Decimal(3), '推拉'),
+    (re.compile(r'横移|跟拍|跟随|平移|追拍'), Decimal(2), '横移/跟拍'),
+    (re.compile(r'推近|推进|拉远|后拉|前推'), Decimal(2), '推拉'),
     (re.compile(r'手持'), 0, '手持'),
     (re.compile(r'摇镜|横摇|竖摇|甩镜'), Decimal(1), '摇镜'),
 ]
 CAMERA_CONFLICTS = [('推近', '横摇'), ('环绕', '摇镜'), ('固定', '手持'), ('固定', '推近'), ('竖摇', '推近')]
+SEQUENTIAL_CAMERA = re.compile(r'先[^。；]{0,20}(?:再|随后|接着|然后)|(?:后|最后|停住|稳住)[^。；]{0,12}(?:固定|推近|推进|后拉|手持)')
 CAMERA_MEASURE = re.compile(r'\d+(?:\.\d+)?\s*(?:秒|cm|厘米|米|m\b|km/h|°)')
 EXPRESSION_CUES = re.compile(r'眼|瞳|睫|眉|嘴|唇|下颌|下巴|鼻|呼吸|喉|吞咽|脸颊|面颊|额|手指|指尖|拳|肩|眼眶|泪')
 CLOSE = 5  # rank of 近景 and tighter
 LAYOUT_WORDS = re.compile(r'前景|中景|背景|远处|近处|画面[左右上下中]|左侧|右侧|左下|右下|左上|右上|中央|上方|下方|身后|后方|前方')
 ACTION_DETAIL = re.compile(r'\d+(?:\.\d+)?\s*(?:秒|cm|厘米|mm|米|km/h|°|次|下)|先|随后|然后|接着|再')
+BOILERPLATE_CRAFT = re.compile(r'本段实际接触声|所在空间的连续环境声|焦点跟随本段主体|近层为主体，后层保留动作所需通路与地标')
+NEGATIVE_BAN_RE = re.compile(r'不出现|不能把|不要把|不得出现|不从[^，。；]{1,8}发光|不缩成|不缩水|不把[^，。；]{1,10}(?:冻|推|拍|改)|不展示[^，。；]{1,8}外露|没有后脑|绝不|切勿')
 
 
 def camera_kind(move: str):
@@ -549,12 +616,21 @@ def craft_warnings(text: str) -> list[str]:
         blocks = {n: c for n, _, c in split_blocks(clip.body)}
         scene = blocks.get('具体情节', '')
         people = re.search(r'只有\s*(\d+)\s*人', blocks.get('角色', ''))
+        camera_seen: dict[str, int] = {}
+        sound_seen: dict[str, int] = {}
         for seg in split_segments(scene):
             if not seg['full']:
                 continue
             label = f"{clip.name} {seg['start']}s-{seg['end']}s"
             length = seg['end'] - seg['start']
             camera_line = ' '.join(seg['fields'].get('摄影', []))
+            sound_line = ' '.join(seg['fields'].get('声音', []))
+            if BOILERPLATE_CRAFT.search(camera_line) or BOILERPLATE_CRAFT.search(sound_line):
+                warnings.append(f'{label}: 摄影/声音含泛化占位套话；写清本镜独有的构图关系、焦点对象与具体声源')
+            if len(camera_line.strip()) >= 24:
+                camera_seen[camera_line.strip()] = camera_seen.get(camera_line.strip(), 0) + 1
+            if len(sound_line.strip()) >= 12:
+                sound_seen[sound_line.strip()] = sound_seen.get(sound_line.strip(), 0) + 1
             kind, minimum = camera_kind(seg['move'] + ' ' + camera_line)
             moving = kind not in (None, '固定')
             if moving and kind != '手持' and not CAMERA_MEASURE.search(camera_line):
@@ -565,8 +641,10 @@ def craft_warnings(text: str) -> list[str]:
             if moving and length < minimum:
                 warnings.append(f'{label}: {kind}运镜只给了 {length} 秒，建议至少 {minimum} 秒（运镜幅度越大，时长越长）')
             for a, b in CAMERA_CONFLICTS:
-                if a in camera_line + seg['move'] and b in camera_line + seg['move']:
-                    warnings.append(f'{label}: 同一段同时有“{a}”和“{b}”；一镜一个主运动')
+                if a in camera_line and b in camera_line:
+                    if a == '固定' and SEQUENTIAL_CAMERA.search(camera_line):
+                        continue
+                    warnings.append(f'{label}: 同一段同时有“{a}”和“{b}”；一镜一个主运动（先后过渡请写明“先…再…”或“最后…停住”）')
             rank = size_rank(seg['size'])
             expression = ' '.join(seg['fields'].get('演出', []))
             cues = len(set(EXPRESSION_CUES.findall(expression)))
@@ -575,6 +653,14 @@ def craft_warnings(text: str) -> list[str]:
             picture = ' '.join(seg['fields'].get('摄影', []))
             if len(set(LAYOUT_WORDS.findall(picture))) < 2:
                 warnings.append(f'{label}: 画面只有 {len(set(LAYOUT_WORDS.findall(picture)))} 个方位词；写清前景/中景/背景与画面左/右/上/下各有什么')
+        for field_name, seen in (('摄影', camera_seen), ('声音', sound_seen)):
+            if any(count >= 3 for count in seen.values()):
+                warnings.append(f'{clip.name}: 多个镜段逐字复用相同{field_name}套话（≥3段）；按每镜具体画面与声源重写，避免模板化退化')
+        visual_text = blocks.get('场景', '') + '\n' + scene
+        visual_text = visual_text.replace('场景只含参考所示内容，不增加家具或房间', '')
+        neg_hits = NEGATIVE_BAN_RE.findall(visual_text)
+        if len(neg_hits) >= 6:
+            warnings.append(f'{clip.name}: [场景]/[具体情节] 含 {len(neg_hits)} 处否定视觉禁令；过多否定易触发模型误画并稀释动作权重，优先改写为简洁的正向可见状态（必要硬防错留在 [保持一致]）')
     return warnings
 
 
@@ -610,7 +696,8 @@ def boundary_warnings(text: str) -> list[str]:
         a, b = size_rank(pb[-1][0]), size_rank(nb[0][0])
         if a is not None and b is not None and abs(a - b) < 2 and not ANGLE_CHANGE.search(nb[0][0] + nb[0][2][:60]):
             warnings.append(f'{prev.name}→{nxt.name}: 尾镜{pb[-1][0]}与首镜{nb[0][0]}相近且未写换角度/换对象；边界应明显换镜头')
-    return warnings + craft_warnings(text) + variety_warnings(text) + risk_warnings(text)
+    return (warnings + craft_warnings(text) + variety_warnings(text) + risk_warnings(text)
+            + asset_restatement_warnings(text) + offscreen_gaze_warnings(text))
 
 
 

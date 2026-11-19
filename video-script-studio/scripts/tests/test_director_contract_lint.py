@@ -31,6 +31,24 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(lint.check_document(REF), ([], 1))
         self.assertEqual(lint.check_document(SPOKEN, dialogue_source=LINE), ([], 1))
 
+    def test_end_state_required_only_at_clip_tail(self):
+        internal = '→ 结束：钥匙仍在她指间。\n'
+        tail = '→ 结束：她的右手收回柜台外缘，钥匙在对方掌心。'
+        lean = PROMPT.replace(internal, '')
+        self.assertEqual(lint.check_document(lean), ([], 1))
+        # A special internal bridge may still state its result explicitly.
+        self.assertEqual(lint.check_document(PROMPT), ([], 1))
+        for invalid in (lean.replace(tail, ''), lean.replace(tail, '→ 结束：'),
+                        PROMPT.replace(tail, '')):
+            self.assertTrue(any('Clip 最后一个时间段' in e
+                                for e in lint.check_document(invalid)[0]))
+        # An optional internal state cannot be an empty template placeholder.
+        self.assertTrue(lint.check_document(PROMPT.replace(internal, '→ 结束：\n'))[0])
+        # Every independent Clip must supply its own tail state.
+        both = fenced(lean) + fenced(lean.replace(tail, ''), name='1-2')
+        self.assertTrue(any(e.startswith('1-2:') and 'Clip 最后一个时间段' in e
+                            for e in lint.check_document(both)[0]))
+
     def test_multiple_clips_and_dialogue_truth(self):
         text = fenced(SPOKEN) + fenced(SPOKEN, name='1-2')
         self.assertEqual(lint.check_document(text, dialogue_source='「Here you go.」\n' + LINE), ([], 2))
@@ -139,19 +157,29 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(lint.check_document(many), ([], 1))
         self.assertEqual(lint.check_document(PROMPT), ([], 1))
 
-    def test_asset_introductions_and_states_are_not_lost(self):
-        text = REF.replace('@林岚 对应 林岚。',
-                           '@林岚 对应 林岚。介绍：旅人。本段状态：站在柜台前，右手捏钥匙。身高 165 cm。参考用途：身份与衣装。音色：female, low airy voice.')
-        self.assertEqual(lint.check_document(text), ([], 1))
-        for block in lint.split_blocks(lint.parse_clips(text)[0].body):
-            if block[0] == '参考资产':
-                for token in ('介绍：旅人', '本段状态：', '右手捏钥匙', '身高 165 cm', '参考用途：', '音色：'):
-                    self.assertIn(token, block[2])
-        compact = text.replace('@林岚 对应 林岚。', '@林岚对应林岚。')
+    def test_established_asset_lines_carry_only_state_and_use(self):
+        # User 2026-11-12: @ means the asset already exists; do not restate asset information.
+        lean = REF.replace('@林岚 对应 林岚。', '@林岚 对应 林岚。本段状态：站在柜台前，右手捏钥匙。参考用途：身份与衣装。')
+        self.assertEqual(lint.check_document(lean), ([], 1))
+        self.assertEqual(lint.asset_restatement_warnings(lean), [])
+        for extra in ('介绍：旅人。', '身高 165 cm。', '音色：female, low airy voice.', '体长约 9 米。', '翼展约 6 米。'):
+            with self.subTest(extra=extra):
+                text = REF.replace('@林岚 对应 林岚。', '@林岚 对应 林岚。本段状态：站在柜台前。' + extra)
+                self.assertEqual(lint.check_document(text)[1], 1)
+                self.assertTrue(any('@林岚 重复资产信息' in w for w in lint.asset_restatement_warnings(text)))
+                self.assertTrue(any('重复资产信息' in w for w in lint.boundary_warnings(text)))
+        compact = lean.replace('@林岚 对应 林岚。', '@林岚对应林岚。')
         self.assertEqual(lint.check_document(compact), ([], 1))
-        two = text.replace('只有 1 人，不出现其他人：林岚。', '只有 2 人，不出现其他人：林岚、周远。').replace(
-            '[角色]', '@周远 对应 周远。本段状态：柜台后，左手接钥匙。身高 178 cm。\n\n[角色]')
+
+    def test_mapped_people_need_no_height_but_unmapped_people_do(self):
+        two = REF.replace('只有 1 人，不出现其他人：林岚。', '只有 2 人，不出现其他人：林岚、周远。').replace(
+            '@林岚 对应 林岚。', '@林岚 对应 林岚。\n@周远 对应 周远。')
         self.assertFalse(any('身高' in e for e in lint.check_document(two)[0]))
+        half = REF.replace('只有 1 人，不出现其他人：林岚。', '只有 2 人，不出现其他人：林岚、周远。').replace(
+            CHAR, CHAR + '\n周远。本段状态：站在柜台后。')
+        self.assertTrue(any('1 人无参考资产' in e for e in lint.check_document(half)[0]))
+        fixed = half.replace('周远。本段状态：站在柜台后。', '周远：深色衬衫，站在柜台后。身高 178 cm。')
+        self.assertFalse(any('身高' in e for e in lint.check_document(fixed)[0]))
 
     def test_positioning_hm_fixes_blocking(self):
         self.assertEqual(lint.check_document(REF), ([], 1))
@@ -187,11 +215,31 @@ class ContractTests(unittest.TestCase):
                                          expression='她的指尖发抖，呼吸放浅。', end_state='钥匙在对方掌心，镜头停住。')]
         self.assertEqual(lint.check_document(prompt(segs, cut=False)), ([], 1))
 
+    def test_offscreen_gaze_in_single_shot_warns(self):
+        two = REF.replace('只有 1 人，不出现其他人：林岚。', '只有 2 人，不出现其他人：林岚、周远。').replace(
+            '@林岚 对应 林岚。', '@林岚 对应 林岚。\n@周远 对应 周远。')
+        scene = lint.split_blocks(lint.parse_clips(two)[0].body)
+        body = next(c for n, _, c in scene if n == '具体情节')
+        seg = lint.split_segments(body)[-1]
+        framed = ' '.join(seg['fields']['摄影'])
+        self.assertNotIn('周远', framed)
+        bad_lines = ('林岚与周远对视约半秒。', '林岚抬眼看向画面右侧的周远。', '林岚的目光停在周远脸上。')
+        acted = seg['fields']['演出'][0]
+        for bad in bad_lines:
+            with self.subTest(bad=bad):
+                text = two.replace(acted, acted + bad)
+                self.assertTrue(any('周远 不在本镜画面中' in w for w in lint.offscreen_gaze_warnings(text)))
+        good = two.replace(acted, acted + '林岚视线略向上、落在画面右侧镜头外一点，停住不动。')
+        self.assertEqual(lint.offscreen_gaze_warnings(good), [])
+        framed_both = good.replace(framed, framed + '周远的肩在画面右前景。').replace(
+            '林岚视线略向上、落在画面右侧镜头外一点，停住不动。', '林岚与周远对视约半秒。')
+        self.assertEqual(lint.offscreen_gaze_warnings(framed_both), [])
+
     def test_voice_description_only_in_characters(self):
         allowed = REF.replace(CHAR, CHAR + '音色：Voice: female, low airy mezzo.')
         self.assertEqual(lint.check_document(allowed), ([], 1))
         errors, _ = lint.check_document(PROMPT.replace('侧窗柔光', '音色：低中音。侧窗柔光'))
-        self.assertTrue(any('音色描述只写在 [参考资产]/[角色]' in e for e in errors))
+        self.assertTrue(any('音色描述不放 [视觉风格]' in e for e in errors))
 
     def test_clip_limit(self):
         for end, passed in [('3', True), ('9', True), ('30', True), ('30.001', False), ('31', False)]:

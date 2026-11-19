@@ -17,21 +17,21 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 import director_contract_lint as contract
 import seedance_lint as preflight
 
-REF = ROOT / 'references'
-SPECS = preflight.load_specs(REF / 'model-specs.json')
+from studio_documents import ref
+SPECS = preflight.load_specs(ref('model-specs.json'))
 FENCE = re.compile(r'```text\n(.*?)```', re.S)
 
 
 def full_prompts(name):
     """Fenced studio prompts in a doc, excluding placeholder templates."""
-    text = (REF / name).read_text(encoding='utf-8')
+    text = (ref(name)).read_text(encoding='utf-8')
     return [b for b in FENCE.findall(text)
             if '[生成目标]' in b and '[具体情节]' in b and '<' not in b.split('[具体情节]', 1)[1][:40]]
 
 
 def clip_document(name):
     """Example docs with '## Clip N-N｜…' sections become one multi-clip document."""
-    text = (REF / name).read_text(encoding='utf-8')
+    text = (ref(name)).read_text(encoding='utf-8')
     parts = re.findall(r'^## Clip (\d+-\d+)｜[^\n]*\n+```text\n(.*?)```', text, re.S | re.M)
     return ''.join(f'# Clip {n}｜例｜时长：30秒\n```text\n{body}```\n' for n, body in parts), len(parts)
 
@@ -86,6 +86,9 @@ class ExamplesPassBothLintersTests(unittest.TestCase):
                         self.assertTrue(line.startswith('@'), line)
                 self.assertEqual(len(handles), len(set(handles)))
                 scene, audio = blocks['具体情节'], blocks['声音']
+                segments = contract.split_segments(scene)
+                self.assertTrue(segments[-1]['end_state'])
+                self.assertTrue(all(s['end_state'] is None for s in segments[:-1]))
                 # Dialogue follows Higgsfield: only in [声音], as timed lines.
                 self.assertNotRegex(scene, r'(?m)^\s*对白\s*[:：]')
                 self.assertEqual(contract.DIALOGUE.findall(body),

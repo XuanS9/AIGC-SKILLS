@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import director_contract_lint as contract
+import shot_rhythm_lint as rhythm
 import sys
 from pathlib import Path
 
@@ -31,7 +32,72 @@ def digest(text: str) -> str:
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
-def validate(prompt_path: Path, manifest_path: Path) -> list[str]:
+SHOT_EVIDENCE_FIELDS = ('view', 'trigger', 'performance', 'response', 'end_state',
+                        'readability', 'timing')
+OPTIONAL_SHOT_FIELDS = {'trigger', 'performance', 'response'}
+
+
+def shot_review_errors(prompt: str, manifest: dict, expected: list[str]) -> list[str]:
+    """Validate evidence coverage/anchors only; never infer acting quality."""
+    if manifest.get('unit_kind') != 'clip':
+        return ['逐镜审阅要求unit_kind: clip']
+    errors = []
+    contract_errors, _ = contract.check_document(prompt)
+    errors.extend('逐镜输入契约：' + e for e in contract_errors)
+    shots = rhythm.extract_shots(prompt)
+    clip_scenes = {c.name: next((v for n, _, v in contract.split_blocks(c.body)
+                                if n == '具体情节'), '')
+                   for c in contract.parse_clips(prompt)}
+    for cid in expected:
+        actual = {s['shot_id']: s for s in shots if s['clip_id'] == cid}
+        if not actual:
+            errors.append(f'{cid}：最终正文没有可审阅镜头')
+        review = manifest.get('reviews', {}).get(cid, {})
+        rows = review.get('shot_reviews') if isinstance(review, dict) else None
+        if not isinstance(rows, list) or not rows:
+            errors.append(f'{cid}：缺少非空shot_reviews逐镜审阅')
+            continue
+        seen = set()
+        for row in rows:
+            if not isinstance(row, dict):
+                errors.append(f'{cid}：逐镜审阅须为对象'); continue
+            sid = row.get('shot_id')
+            if type(sid) is not int or sid not in actual or sid in seen:
+                errors.append(f'{cid}：逐镜编号缺失、重复或不存在：{sid!r}'); continue
+            seen.add(sid)
+            label = f'{cid}/{sid}'
+            if row.get('status') != 'reviewed':
+                errors.append(label + '：逐镜状态须为reviewed')
+            if not isinstance(row.get('findings'), list) or row['findings']:
+                errors.append(label + '：缺少findings或尚有未解决发现')
+            if not isinstance(row.get('decision'), str) or not row['decision'].strip():
+                errors.append(label + '：缺少保留或修复后的判断')
+            for field in SHOT_EVIDENCE_FIELDS:
+                value = row.get(field)
+                if not isinstance(value, dict):
+                    errors.append(label + '：缺少' + field + '证据'); continue
+                if 'not_applicable' in value:
+                    reason = value['not_applicable']
+                    if (field not in OPTIONAL_SHOT_FIELDS or not isinstance(reason, str)
+                            or not reason.strip() or set(value) != {'not_applicable'}):
+                        errors.append(label + '：非法不适用声明：' + field)
+                    continue
+                evidence, assessment = value.get('evidence'), value.get('assessment')
+                headers = '\n'.join(m.group(0).strip() for m in contract.SEGMENT.finditer(clip_scenes[cid])
+                                    if actual[sid]['start'] <= float(m.group(1))
+                                    and float(m.group(2)) <= actual[sid]['end'])
+                source = headers + '\n' + actual[sid]['content']
+                if (not isinstance(evidence, str) or not evidence.strip()
+                        or evidence not in source):
+                    errors.append(label + '：' + field + '引文不在本镜最终正文')
+                if not isinstance(assessment, str) or not assessment.strip():
+                    errors.append(label + '：缺少' + field + '判断依据')
+        if seen != set(actual):
+            errors.append(f'{cid}：逐镜覆盖不完整；缺少={sorted(set(actual) - seen)}')
+    return errors
+
+
+def validate(prompt_path: Path, manifest_path: Path, require_shot_reviews: bool = False) -> list[str]:
     prompt = prompt_path.read_text(encoding='utf-8')
     manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
     if not isinstance(manifest, dict):
@@ -80,6 +146,8 @@ def validate(prompt_path: Path, manifest_path: Path) -> list[str]:
         errors.append('最终文件哈希不匹配，复查记录失效')
     elif mode == 'scoped' and manifest.get('scope_file_sha256') != actual_file_hash:
         errors.append('限定范围记录未绑定当前完整文件哈希')
+    if require_shot_reviews:
+        errors.extend(shot_review_errors(prompt, manifest, expected))
     return errors
 
 
@@ -87,9 +155,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prompt', required=True, type=Path)
     parser.add_argument('--manifest', required=True, type=Path)
+    parser.add_argument('--require-shot-reviews', action='store_true',
+                        help='完整视频逐镜证据覆盖/引文检查；不判断语义或表演质量')
     args = parser.parse_args()
     try:
-        errors = validate(args.prompt, args.manifest)
+        errors = validate(args.prompt, args.manifest, args.require_shot_reviews)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f'ERROR: {exc}', file=sys.stderr)
         return 2
@@ -101,6 +171,8 @@ def main() -> int:
     mode = data.get('coverage_mode', 'complete')
     count = len(data['expected_units'])
     scope = '全稿覆盖记录通过' if mode == 'complete' else '所列条目复查记录通过（限定范围，非全稿）'
+    if args.require_shot_reviews:
+        print('逐镜审阅证据覆盖及引文通过；未自动判断表演与取景可读性。')
     print(f'PASS: {scope}；覆盖{count}条，记录绑定当前文件哈希。语义结论仍由人工负责。')
     return 0
 

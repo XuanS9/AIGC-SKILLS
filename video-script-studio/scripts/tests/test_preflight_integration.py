@@ -36,7 +36,7 @@ def clip(number, duration=8, event=None, settings=''):
 class PreflightIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.specs = lint.load_specs(SCRIPTS.parent / 'references/model-specs.json')
+        cls.specs = lint.load_specs(SCRIPTS.parent / 'references/platform/model-specs.json')
 
     def findings(self, text, model='seedance_2_5', defaults=None):
         a, b, count = lint.preflight_document(text, defaults, self.specs[model])

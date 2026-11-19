@@ -119,6 +119,23 @@ class AssetBasisLintTests(unittest.TestCase):
         prompts = PROMPTS.replace('一张写实角色资产参考图', '《权力的游戏》北境暗色历史奇幻的真人定妆摄影质感')
         self.assertTrue(any('style anchor' in f[2] for f in self.fails(self.run_check(registry(), prompts))))
 
+    def test_only_checks_this_rounds_assets_and_skips_existing(self):
+        reg = registry(design_basis=None)  # an existing asset that would fail
+        new = dict(registry()['assets'][0], name='新角色', handle='@新角色')
+        reg['assets'].append(new)
+        self.assertTrue(self.fails(self.run_check(reg)))
+        with tempfile.TemporaryDirectory() as td:
+            Path(td, 'prompts.txt').write_text(PROMPTS.replace('艾莉娅', '新角色'), encoding='utf-8')
+            self.assertEqual(self.fails(lint.check(reg, Path(td), only=['@新角色'])), [])
+            self.assertEqual(lint.check(reg, Path(td), only=['@不存在']), [])
+            path = Path(td, 'asset-registry.json')
+            path.write_text(json.dumps(reg, ensure_ascii=False), encoding='utf-8')
+            run = lambda *a: subprocess.run([sys.executable, str(SCRIPTS / 'asset_basis_lint.py'),
+                                             '--asset-registry', str(path), *a], capture_output=True, text=True)
+            self.assertEqual(run().returncode, 1)
+            self.assertEqual(run('--only', '@新角色').returncode, 0)
+            self.assertEqual(run('--only', '@不存在').returncode, 2)
+
     def test_untyped_assets_are_skipped_and_cli_exit_codes(self):
         self.assertEqual(lint.check({'assets': [{'name': 'x', 'handle': '@x'}]}, Path('.')), [])
         with tempfile.TemporaryDirectory() as td:
