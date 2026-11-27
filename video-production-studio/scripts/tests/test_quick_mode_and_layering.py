@@ -29,6 +29,7 @@ class QuickModeAndLayeringTests(unittest.TestCase):
             ('higgsfield-acting.md', 'higgsfield-acting-examples.md', 22500),
             ('template-general-director-2-5.md', 'template-general-director-2-5-examples.md', 19500),
             ('higgsfield-style.md', 'higgsfield-style-catalog.md', 8500),
+            ('cinematic-directing-craft.md', 'cinematic-directing-craft-examples.md', 18000),
         ]
         for parent_name, child_name, max_chars in splits:
             with self.subTest(parent=parent_name, child=child_name):

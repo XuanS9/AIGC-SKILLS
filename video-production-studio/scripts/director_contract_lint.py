@@ -654,12 +654,12 @@ def shot_size(size: str) -> str | None:
 CAMERA_MOVES = [
     (re.compile(r'微推|微拉|轻推|轻拉'), Decimal(2), '微推/微拉'),
     (re.compile(r'急推|急拉|骤推|骤拉|甩镜'), Decimal(1), '急推/甩镜'),
-    (re.compile(r'环绕|绕拍|弧线|弧形'), Decimal(4), '环绕'),
+    (re.compile(r'环绕|绕拍|弧线|弧形|子弹时间'), Decimal(4), '环绕'),
     (re.compile(r'升降|升起|升高|拉升|抬升|升镜|下降|俯冲|摇臂'), Decimal(5), '升降/揭示'),
     (re.compile(r'FPV|穿行|穿梭|穿越'), Decimal(3), '穿行/FPV'),
     (re.compile(r'横移|跟拍|(?<!焦点)跟随|平移|追拍|前导|后退跟拍|同步后退|滑轨|侧跟'), Decimal(2), '横移/跟拍'),
-    (re.compile(r'推近|推进|拉远|后拉|前推|缓推|缓拉'), Decimal(2), '推拉'),
-    (re.compile(r'手持'), 0, '手持'),
+    (re.compile(r'推近|推进|拉远|后拉|前推|缓推|缓拉|滑动变焦|希区柯克变焦'), Decimal(2), '推拉'),
+    (re.compile(r'手持|绑身|Snorricam', re.I), 0, '手持'),
     (re.compile(r'摇镜|横摇|竖摇'), Decimal(1), '摇镜'),
     (re.compile(r'固定|定镜|(?<!焦点)锁定'), 0, '固定'),
 ]
@@ -668,7 +668,8 @@ NEGATED_MOVE = re.compile(
 )
 ORBIT_180 = re.compile(r'(?:1[2-9]\d|[23]\d\d)\s*°|半圈|整圈|一圈')
 NON_FLAT_CAMERA = re.compile(
-    r'仰拍|仰角|俯拍|俯角|低机位|低位|高机位|高位|贴地|顶拍|鸟瞰|航拍|倾斜|荷兰角|斜角|过肩|框中框|前景遮挡|移焦|转焦|跟焦'
+    r'仰拍|仰角|俯拍|俯角|低机位|低位|高机位|高位|贴地|虫视|顶拍|鸟瞰|航拍|倾斜|荷兰角|斜角|鱼眼|第一人称|主观视角|\bPOV\b|绑身|Snorricam|子弹时间|过肩|框中框|前景遮挡|移焦|转焦|跟焦',
+    re.I,
 )
 CAMERA_CONFLICTS = [('推近', '横摇'), ('环绕', '摇镜'), ('固定', '手持'), ('固定', '推近'), ('竖摇', '推近')]
 SEQUENTIAL_CAMERA = re.compile(
@@ -835,11 +836,12 @@ def procedural_filler_warnings(text: str) -> list[str]:
 
 
 STATIC_CAMERA = re.compile(r'固定|定镜|(?<!焦点)锁定')
+BODY_MOUNT_CAMERA = re.compile(r'绑身|Snorricam|头部锁定', re.I)
 
 
 def camera_kind(move: str):
     cleaned = NEGATED_MOVE.sub('', move)
-    if STATIC_CAMERA.search(cleaned) and not SEQUENTIAL_CAMERA.search(cleaned):
+    if STATIC_CAMERA.search(cleaned) and not SEQUENTIAL_CAMERA.search(cleaned) and not BODY_MOUNT_CAMERA.search(cleaned):
         return '固定', 0
     for pattern, minimum, name in CAMERA_MOVES:
         if pattern.search(cleaned):

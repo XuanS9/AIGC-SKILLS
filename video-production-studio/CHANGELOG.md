@@ -2,6 +2,15 @@
 
 本文件记录核心架构演进里程碑；具体现行规则以 `SKILL.md` 及 `references/` 下各唯一负责模块为准。
 
+## 2026-11-27 · 必读摄影与导演工艺补入「高冲击视角与动力学机位工具箱」
+- **合理触发、克制选用**：在摄影规范主卡 [higgsfield-camera.md](references/director/higgsfield-camera.md) 增设「高冲击视角与动力学机位工具箱」，将 **FPV 穿行/俯冲、第一人称主观 POV、虫视/贴地极低仰拍、正顶上帝俯拍、绑身镜头（Snorricam）、希区柯克滑动变焦（Dolly Zoom）、急推/高速甩镜、荷兰角/贴脸鱼眼、穿物过障视角** 纳入主流程决策菜单，明确“动机先于奇观、昂贵子弹不滥射”的戏剧触发条件与 Seedance 2.5 稳定可执行写法及防翻车红线；同步在首次必读的 [cinematic-directing-craft.md](references/director/cinematic-directing-craft.md) §3/§6、[fight-camera-guide.md](references/director/fight-camera-guide.md) 高强度档位与 [load-map.md](references/core/load-map.md) 自动路由建立直连（并按需联接 [higgsfield-camera-catalog.md](references/director/higgsfield-camera-catalog.md)）。
+- **脚本识别与单测回归**：更新 `scripts/director_contract_lint.py` 补全对希区柯克变焦、绑身镜头、子弹时间、虫视、鱼眼、第一人称主观 POV 的识别（防误报全固定平视惰性），并在 `scripts/tests/test_cinematic_directing_craft.py` 补全回归单测。
+
+## 2026-11-27 · 创作质量专项升级：导演视觉转译、破格构图与角色提取分化
+- **视觉风格与实拍布光升级**：在 [higgsfield-style.md](references/asset/higgsfield-style.md) 与 [higgsfield-style-catalog.md](references/asset/higgsfield-style-catalog.md) 确立“全片定可控区间 → 单镜区间内取值”双层风格渗透法、抽象风格词物理光学转译表、主流画风原型防廉价跑偏清单与“结构写实、表现峰值允许夸张”分层判据，并补齐阴影侧取景、日景防冷光转译、光比/双色温冷暖对冲、防屏幕/法阵冷光色溢、空气粒子五要素与按需收光圈留建筑实感。
+- **角色/场景/道具提取与破平均脸词库**：在 [asset-design-basis.md](references/asset/asset-design-basis.md) 补全原文“放大镜式”角色六线索扫描、场景声/味非视觉感官转视觉及道具全片状态轨迹与配色呼应；在 [iconic-character-design.md](references/asset/iconic-character-design.md) 补齐抽屉式骨相五型/眉眼鼻唇/古今发型谱系/四大互斥服装廓形与生活磨损词库、真人自然不对称与按景别取舍肤质、90° 真侧脸单眼防漂浮远眼，以及血亲/家族角色 40%–60% 局部骨相继承与副色呼应边界。
+- **导演构图、剪辑、动作与剧本联动**：在 [cinematic-directing-craft.md](references/director/cinematic-directing-craft.md) 补入艺术性破格构图白名单（A 类艺术破格 vs B 类工程穿帮）、奇观与史诗美学构图四件套（具象化天地异象替代抽象光柱）、Eye-Trace 屏幕视线落点连续性、按需创意转场四式与 VO/OS 反差编织纪律，并将 §5 五套对照范例拆至按需查阅的 [cinematic-directing-craft-examples.md](references/director/cinematic-directing-craft-examples.md) 为首次必读瘦身；在 [fight-camera-guide.md](references/director/fight-camera-guide.md) 补齐受击方专属镜头工具箱、镜内速度四拍（明确正常帧率发力变速，非慢镜）、写实发力压缩四要件、弹性单镜动作负载参考及奇幻大招终结防刷人四选一；同步更新 [load-map.md](references/core/load-map.md) 与 [higgsfield-style.md](references/asset/higgsfield-style.md) 路由导航（上游 `screenplay-studio` 同步补齐称呼四轴与降格戏剧力、口语撒碎屑四法、观众零计算直译律及视听可拍性四防线）。
+
 ## 2026-11-27 · 提示词代码块首行默认前置 `Clip 批-序｜简短标题`
 - **一键复制体验升级**：按用户偏好，在 [video-prompt-contract.md](references/compiler/video-prompt-contract.md) 与 [template-general-director-2-5.md](references/compiler/template-general-director-2-5.md) 约定新稿提示词代码块（` ```text `）第 1 行、`[参考资产]` 正上方默认前置 `Clip 批-序｜简短标题`（纯中文可见事件短题、不含台词或平台参数；旧稿省略仍兼容），便于复制归档与对齐批次。
 - **契约校验同步**：更新 `scripts/director_contract_lint.py`，放行符合 `Clip 批-序｜标题` 格式的块内首行并自动校验其与外层 `# Clip` 编号一致（不匹配或其他未归属杂文仍严格报 FAIL），并在 `scripts/tests/test_first_principles_upgrades.py` 补全回归单测。

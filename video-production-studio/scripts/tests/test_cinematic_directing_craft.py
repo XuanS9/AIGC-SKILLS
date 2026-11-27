@@ -26,16 +26,21 @@ class CinematicDirectingCraftTests(unittest.TestCase):
                 self.assertIn('cinematic-directing-craft.md', (ROOT / rel).read_text(encoding='utf-8'))
 
         craft = (ROOT / 'references/director/cinematic-directing-craft.md').read_text(encoding='utf-8')
+        examples = (ROOT / 'references/director/cinematic-directing-craft-examples.md').read_text(encoding='utf-8')
         for concept in (
             '戏剧含金量前置门禁', '反流程注水',
             '主创导演阐述', '视听母题', '关键画面与覆盖', '权力调度弧',
+            '艺术性破格构图白名单', '奇观与史诗美学构图四件套',
             '反全固定惰性', '大幅运镜三段设计法', '前景视差', '变速节奏原型',
             '蓄势释放型', '压迫爆点型', '动势接力型', '反爬楼梯开场',
-            'J-Cut', 'L-Cut', '尺度极差切', '声音真空',
-            '平庸合规版', '强导演版', '对照四', '导演张力自问',
+            'J-Cut', 'L-Cut', '尺度极差切', '声音真空', 'Eye-Trace',
+            'cinematic-directing-craft-examples.md', '导演张力自问',
         ):
             with self.subTest(concept=concept):
                 self.assertIn(concept, craft)
+        for concept in ('平庸合规版', '强导演版', '对照四'):
+            with self.subTest(example_concept=concept):
+                self.assertIn(concept, examples)
 
         entry = (ROOT / 'SKILL.md').read_text(encoding='utf-8')
         for phrase in ('戏剧含金量', '反流程注水', '流程注水', '源稿问题与执行新增', '授权剧本修订并回写版本'):
@@ -274,10 +279,10 @@ class CinematicDirectingCraftTests(unittest.TestCase):
             with self.subTest(doc='audio', phrase=phrase):
                 self.assertIn(phrase, audio)
 
-        craft = (ROOT / 'references/director/cinematic-directing-craft.md').read_text(encoding='utf-8')
-        self.assertIn('对照五：大师级情绪核爆', craft)
-        self.assertIn('28mm全画幅等效视角', craft)
-        self.assertIn('深焦纵深中景', craft)
+        examples = (ROOT / 'references/director/cinematic-directing-craft-examples.md').read_text(encoding='utf-8')
+        self.assertIn('对照五：大师级情绪核爆', examples)
+        self.assertIn('28mm全画幅等效视角', examples)
+        self.assertIn('深焦纵深中景', examples)
 
         rainforest = (ROOT / 'references/compiler/template-full-performance-example.md').read_text(encoding='utf-8')
         self.assertIn('运镜：', rainforest)
@@ -679,6 +684,51 @@ class CinematicDirectingCraftTests(unittest.TestCase):
         fails4, _, _ = rhythm.validate(clean_relay)
         self.assertEqual(fails4, [])
         self.assertFalse(any('硬跳风险' in w or '冻结延迟运镜' in w for w in lint.craft_warnings(clean_relay)))
+
+    def test_high_impact_perspectives_toolbox_routing_and_lint_recognition(self):
+        cam = (ROOT / 'references/director/higgsfield-camera.md').read_text(encoding='utf-8')
+        for phrase in (
+            '高冲击视角与动力学机位工具箱',
+            '动机先于奇观，昂贵子弹不滥射',
+            'FPV 穿行 / 俯冲',
+            '第一人称主观（POV）',
+            '虫视 / 贴地极低仰拍',
+            '正顶上帝俯拍',
+            '绑身镜头（Snorricam）',
+            '希区柯克滑动变焦',
+            '急推 / 高速甩镜',
+            '荷兰角 / 贴脸鱼眼',
+            '穿物过障视角',
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, cam)
+
+        anchor = 'higgsfield-camera.md#高冲击视角与动力学机位工具箱'
+        for rel in (
+            'references/director/cinematic-directing-craft.md',
+            'references/core/load-map.md',
+            'references/director/fight-camera-guide.md',
+        ):
+            with self.subTest(file=rel):
+                self.assertIn(anchor, (ROOT / rel).read_text(encoding='utf-8'))
+        self.assertIn('higgsfield-camera-catalog.md', (ROOT / 'references/core/load-map.md').read_text(encoding='utf-8'))
+
+        # Lint recognizes high-impact moves and perspectives cleanly
+        self.assertEqual(lint.camera_kind('用 3.5 秒希区柯克变焦，人物大小不变背景拉伸退远')[0], '推拉')
+        self.assertEqual(lint.camera_kind('绑身镜头锁定人物面部，身后通道剧烈颠簸倒掠')[0], '手持')
+        self.assertEqual(lint.camera_kind('子弹时间绕拍 90° 耗时 4 秒')[0], '环绕')
+
+        special_angles = prompt([
+            segment('0', '1', '全景', 84, '固定', picture='画面左侧是门，右侧是窗，她在中央。',
+                    camera='固定，平视。', action='她站定。', expression='目光向前。', end_state=None),
+            segment('1', '3', '切至虫视全景', 84, '固定', picture='18mm鱼眼虫视，贴近地面，巨塔占满画框。',
+                    camera='固定，虫视。', action='巨塔阴影压近。', expression='眉心收紧。', end_state=None),
+            segment('3', '5', '切至第一人称主观近景', 63, '固定', picture='第一人称主观视角，前景底部是紧握短刀的右手，对面大门轰然撞开。',
+                    camera='固定，第一人称POV。', action='右手举刀格挡。', expression='呼吸急促。', end_state=None),
+            segment('5', '7', '切至特写', 84, '绑身', picture='18mm鱼眼贴脸，绑身镜头锁定她的面庞。',
+                    camera='绑身镜头锁定，背景走廊剧烈晃动。', action='她狂奔冲过走廊。', expression='双目圆睁。', end_state='末秒停在门前不动。'),
+        ])
+        self.assertEqual(lint.static_flat_warnings(special_angles), [])
 
 
 if __name__ == '__main__':
