@@ -1,0 +1,184 @@
+{
+  "generator_version": 1,
+  "models": [
+    {
+      "aliases": [],
+      "aspect_ratios": [
+        "1:1",
+        "4:3",
+        "3:4",
+        "16:9",
+        "9:16",
+        "3:2",
+        "2:3"
+      ],
+      "constraints": [],
+      "duration": null,
+      "id": "gpt_image_2",
+      "media_roles": {
+        "medias": [
+          "image"
+        ]
+      },
+      "modes": [],
+      "name": "GPT Image 2",
+      "output_type": "image",
+      "params": [
+        {
+          "default": "1k",
+          "description": "Output resolution",
+          "name": "resolution",
+          "options": [
+            "1k",
+            "2k",
+            "4k"
+          ],
+          "required": "optional",
+          "type": "string"
+        },
+        {
+          "default": "low",
+          "description": "Image quality",
+          "name": "quality",
+          "options": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "required": "optional",
+          "type": "string"
+        }
+      ],
+      "provider": "OpenAI",
+      "resolutions": [
+        "1k",
+        "2k",
+        "4k"
+      ]
+    },
+    {
+      "aliases": [],
+      "aspect_ratios": [
+        "1:1",
+        "4:3",
+        "16:9",
+        "3:2",
+        "21:9",
+        "3:4",
+        "9:16",
+        "2:3"
+      ],
+      "constraints": [],
+      "duration": null,
+      "id": "seedream_v4_5",
+      "media_roles": {
+        "medias": [
+          "image_references"
+        ]
+      },
+      "modes": [],
+      "name": "Seedream 4.5",
+      "output_type": "image",
+      "params": [
+        {
+          "default": "basic",
+          "description": "Output quality tier. 'basic' renders up to 4K; 'high' renders up to ~6K.",
+          "name": "quality",
+          "options": [
+            "basic",
+            "high"
+          ],
+          "required": "optional",
+          "type": "string"
+        }
+      ],
+      "provider": "Bytedance",
+      "resolutions": []
+    },
+    {
+      "aliases": [],
+      "aspect_ratios": [
+        "1:1",
+        "4:3",
+        "3:4",
+        "16:9",
+        "9:16",
+        "21:9"
+      ],
+      "constraints": [],
+      "duration": null,
+      "id": "seedream_v5_lite",
+      "media_roles": {
+        "medias": [
+          "image_references"
+        ]
+      },
+      "modes": [],
+      "name": "Seedream 5.0 Lite",
+      "output_type": "image",
+      "params": [
+        {
+          "default": "basic",
+          "description": "Output quality tier (2K fast exploration tier; 'basic' vs 'high').",
+          "name": "quality",
+          "options": [
+            "basic",
+            "high"
+          ],
+          "required": "optional",
+          "type": "string"
+        }
+      ],
+      "provider": "Bytedance",
+      "resolutions": []
+    },
+    {
+      "aliases": [],
+      "aspect_ratios": [
+        "1:1",
+        "4:3",
+        "3:4",
+        "16:9",
+        "9:16",
+        "3:2",
+        "2:3",
+        "21:9"
+      ],
+      "constraints": [],
+      "duration": null,
+      "id": "seedream_v5_pro",
+      "media_roles": {
+        "medias": [
+          "image_references"
+        ]
+      },
+      "modes": [],
+      "name": "Seedream 5.0 Pro",
+      "output_type": "image",
+      "params": [
+        {
+          "default": "2k",
+          "description": "Output resolution tier.",
+          "name": "resolution",
+          "options": [
+            "1k",
+            "1.5k",
+            "2k"
+          ],
+          "required": "optional",
+          "type": "string"
+        }
+      ],
+      "provider": "Bytedance",
+      "resolutions": [
+        "1k",
+        "1.5k",
+        "2k"
+      ]
+    }
+  ],
+  "snapshot_date": "2026-08-01",
+  "snapshot_file": "models_explore_snapshot_image_2026-08-01.json",
+  "snapshot_sha256": "d42705dc3445cef4ec5942c7f764a16737430a1671cbc9a2b73c07f7e355784c",
+  "filter_note": "Studio-maintained subset of the 2026-08-01 snapshot: GPT Image 2 and Jimeng/Seedream (gpt_image_2, seedream_v5_pro, seedream_v5_lite, seedream_v4_5) only."
+}
