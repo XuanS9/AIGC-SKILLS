@@ -921,7 +921,8 @@ class FirstPrinciplesAssetAndStudioCheckTests(unittest.TestCase):
         self.assertIn('先蓝图自审', sa)
         self.assertIn('严禁偷改蓝图景别', wf)
         self.assertIn('本批导演蓝图', wf)
-        self.assertIn('声画张力与传声物理', pc)
+        self.assertIn('传声物理', pc)
+        self.assertIn('声音真空', pc)
 
 
 if __name__ == '__main__':
