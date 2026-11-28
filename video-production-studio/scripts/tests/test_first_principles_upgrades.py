@@ -927,6 +927,46 @@ class FirstPrinciplesAssetAndStudioCheckTests(unittest.TestCase):
         self.assertIn('传声物理', pc)
         self.assertIn('声音真空', pc)
 
+    def test_youtube_safe_anti_gore_guard(self):
+        gore_clip = _make_clip(
+            segments=(
+                '0s-1s｜全景｜视场角84°\n'
+                '摄影：24mm全画幅等效视角，f/5.6；左侧石柱，中景艾莉娅跪于血泥青石，右侧周远。\n'
+                '运镜：固定，不推拉。\n'
+                '演出：两人静定。\n'
+                '1s-5s｜切至中景｜视场角63°\n'
+                '摄影：35mm全画幅等效视角，f/4；前景石桩，中景艾莉娅左肩中箭，身后插着带血箭杆。\n'
+                '运镜：固定，不推拉。\n'
+                '演出：重箭撕裂艾莉娅左肩皮肉，温血溅上侧脸，鲜血狂涌浸透左袖，血污左掌撑地。\n'
+                '→ 结束：最后一秒浴血艾莉娅跪稳不动，镜头静止。\n'
+            ),
+            sound='本段无对白（设计）。\n0s-1s｜艾莉娅轻声：{Hm.}\n现场声为寒风声。NO BGM。',
+        )
+        warns = contract.gore_youtube_safety_warnings(gore_clip)
+        self.assertTrue(any('YouTube黄标风险' in w for w in warns), warns)
+        self.assertTrue(any('YouTube黄标风险' in w for w in contract.boundary_warnings(gore_clip)))
+
+        # PG-13 restrained version passes cleanly with 0 warnings.
+        safe_clip = _make_clip(
+            segments=(
+                '0s-1s｜全景｜视场角84°\n'
+                '摄影：24mm全画幅等效视角，f/5.6；左侧石柱，中景艾莉娅跪于湿滑泥泞青石，右侧周远。\n'
+                '运镜：固定，不推拉。\n'
+                '演出：两人静定。\n'
+                '1s-5s｜切至中景｜视场角63°\n'
+                '摄影：35mm全画幅等效视角，f/4；前景石桩，中景艾莉娅左肩中箭，身后木轮深扎震颤的暗铁箭杆。\n'
+                '运镜：固定，不推拉。\n'
+                '演出：重箭擦破艾莉娅左肩粗衣留下一道焦暗撕裂布口与深褐湿渍，巨大冲击震得她单膝重砸湿泥、左肩无力下垂，沾灰粗糙左掌死撑木轮。\n'
+                '→ 结束：最后一秒艾莉娅紧攥武器稳住跪姿，镜头静止。\n'
+            ),
+            sound='本段无对白（设计）。\n0s-1s｜艾莉娅轻声：{Hm.}\n现场声为寒风与重箭扎木闷响。NO BGM。',
+        )
+        self.assertEqual(contract.gore_youtube_safety_warnings(safe_clip), [])
+
+        # Explicit R-rated exemption clears the warning cleanly.
+        exempt_gore = 'R级血腥豁免：仅限非公开内部测试。\n\n```text\n' + gore_clip + '```\n'
+        self.assertEqual(contract.gore_youtube_safety_warnings(exempt_gore), [])
+
 
 if __name__ == '__main__':
     unittest.main()

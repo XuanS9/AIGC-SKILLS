@@ -1562,11 +1562,44 @@ def boundary_warnings(text: str) -> list[str]:
             + spatial_carrier_warnings(text) + crisis_freeze_warnings(text)
             + aiming_stall_warnings(text) + tail_braking_warnings(text)
             + single_shot_gaze_geometry_warnings(text) + vocative_response_closure_warnings(text)
+            + gore_youtube_safety_warnings(text)
             + variety_warnings(text) + static_flat_warnings(text)
             + risk_warnings(text) + asset_restatement_warnings(text) + offscreen_gaze_warnings(text)
             + addressee_ambiguity_warnings(text) + procedural_filler_warnings(text)
             + kinship_pronoun_warnings(text))
 
+
+
+GORE_YOUTUBE_RE = re.compile(
+    r'撕裂[^，。；\n]{0,8}皮肉|皮开肉绽|血肉模糊|绽开血花|血花|溅血|温血[^，。；\n]{0,4}溅'
+    r'|鲜血狂涌|鲜血淋漓|鲜血浸透|鲜血[^，。；\n]{0,6}滴落|狂涌鲜血|涌血|浴血|血泥|血污'
+    r'|滴血|淌血|带血箭|血袖|血口|喷血|断肢|碎肉|内脏|开膛'
+)
+GORE_EXEMPT_RE = re.compile(r'R级血腥豁免\s*[:：]\s*([^\n。；]+)', re.I)
+
+
+def gore_youtube_safety_warnings(text: str) -> list[str]:
+    """Warn on graphic blood/gore imagery that risks YouTube yellow-icon demonetization or AI filter blocks."""
+    warnings = []
+    for clip in parse_clips(text):
+        if GORE_EXEMPT_RE.search(clip.metadata):
+            continue
+        blocks = {n: c for n, _, c in split_blocks(clip.body)}
+        scan_text = '\n'.join(
+            blocks.get(k, '') for k in ('参考资产', '场景', '生成目标', '具体情节', '视觉风格', '声音', '保持一致')
+        )
+        hits = []
+        for m in GORE_YOUTUBE_RE.finditer(scan_text):
+            tok = m.group(0)
+            if tok not in hits:
+                hits.append(tok)
+        if hits:
+            warnings.append(
+                f'{clip.name}: 血腥/YouTube黄标风险（检出“{"、".join(hits[:5])}”）：'
+                '默认须守 PG-13 绿标克制受创底线——严禁写开放性皮肉撕裂、鲜血喷溅/狂涌/滴落、血花、血泥、血污、浴血或带血箭杆；'
+                '请改用衣物划破撕口、深暗湿渍、冲击震沉与受创肢体失力表现剧痛（确需 R 级血腥须在块外写“R级血腥豁免：<理由>”）'
+            )
+    return warnings
 
 
 # Repeated coverage is a review signal, never a shot/FOV/movement quota.
