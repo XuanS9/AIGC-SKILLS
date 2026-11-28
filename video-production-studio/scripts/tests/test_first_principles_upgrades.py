@@ -903,13 +903,14 @@ class FirstPrinciplesAssetAndStudioCheckTests(unittest.TestCase):
         tpl = (ROOT / 'references/compiler/template-general-director-2-5.md').read_text(encoding='utf-8')
         rhythm = (ROOT / 'references/director/shot-rhythm.md').read_text(encoding='utf-8')
 
-        for token in ('导演第一性原理宪章', 'L1 > L2 > L3 > L4', '外扩型高潮', '内爆型高潮', '情越重，镜越远'):
+        for token in ('导演第一性原理宪章', 'L1 > L2 > L3 > L4', '先锁逐镜《景别骨架》', '外扩型高潮', '内爆型高潮', '情越重，镜越远'):
             self.assertIn(token, sd)
         self.assertIn('外扩型高潮', craft)
         self.assertIn('画大声轻', craft)
         self.assertIn('史诗广角全景 / 代价后拉', cam)
         self.assertIn('60 秒闭眼放电影终审', pc)
-        self.assertIn('主景别战略', tpl)
+        self.assertIn('先审景别再审正文', pc)
+        self.assertIn('景别骨架', tpl)
         self.assertIn('4–6 镜大气呼吸', rhythm)
 
 
