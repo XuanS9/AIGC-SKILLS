@@ -895,6 +895,23 @@ class FirstPrinciplesAssetAndStudioCheckTests(unittest.TestCase):
         self.assertIn('关系与物理阻隔优先同框全景律', pc_text)
         self.assertIn('点名呼唤与情感核心句听后反应闭环', pc_text)
 
+    def test_director_first_principles_constitution_and_shot_scale_law(self):
+        sd = (ROOT / 'references/director/directorial-shot-design.md').read_text(encoding='utf-8')
+        craft = (ROOT / 'references/director/cinematic-directing-craft.md').read_text(encoding='utf-8')
+        cam = (ROOT / 'references/director/higgsfield-camera.md').read_text(encoding='utf-8')
+        pc = (ROOT / 'references/review/production-checks.md').read_text(encoding='utf-8')
+        tpl = (ROOT / 'references/compiler/template-general-director-2-5.md').read_text(encoding='utf-8')
+        rhythm = (ROOT / 'references/director/shot-rhythm.md').read_text(encoding='utf-8')
+
+        for token in ('导演第一性原理宪章', 'L1 > L2 > L3 > L4', '外扩型高潮', '内爆型高潮', '情越重，镜越远'):
+            self.assertIn(token, sd)
+        self.assertIn('外扩型高潮', craft)
+        self.assertIn('画大声轻', craft)
+        self.assertIn('史诗广角全景 / 代价后拉', cam)
+        self.assertIn('60 秒闭眼放电影终审', pc)
+        self.assertIn('主景别战略', tpl)
+        self.assertIn('4–6 镜大气呼吸', rhythm)
+
 
 if __name__ == '__main__':
     unittest.main()

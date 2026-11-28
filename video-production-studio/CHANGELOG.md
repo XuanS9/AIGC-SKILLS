@@ -2,6 +2,10 @@
 
 本文件记录核心架构演进里程碑；具体现行规则以 `SKILL.md` 及 `references/` 下各唯一负责模块为准。
 
+## 2026-11-29 · 导演层第一性原理架构重构：确立 L1–L4 优先级宪章、外扩/内爆主景别战略与 60 秒闭眼放电影终审
+- **根治“合规反噬导演、情绪高潮乱切特写、打补丁循环”**：在 [directorial-shot-design.md](references/director/directorial-shot-design.md) 与 [SKILL.md](SKILL.md) 顶层确立 **《导演第一性原理宪章（`L1 > L2 > L3 > L4`）》**——① **L1 物理现实与活人人性**（载体、因果时钟与人性本能不可违背）；② **L2 戏剧张力源决定主导景别**（建立外扩型高潮 vs 内爆型高潮决策矩阵：牺牲、诀别、宿命孤立等**外扩型高潮**强制以全景/大远景/深焦双主体同框/代价后拉主导，遵循“情越重、镜越远；画越大、声越轻”，严禁切剥离环境的肥皂剧式 85mm 单人哭脸特写；仅暗涌/谎言/隐秘破绽等**内爆型高潮**才用近景特写主导）；③ **L3 连续观片流与大气呼吸**（史诗段主动允许 4–6 镜大气呼吸，废除“凑 8–9 镜 3 秒切菜”与“24→85→50→35 焦段轮盘赌”）；④ **L4 平台防错永远服从 L1–L3**（`≤8 参考`、`L-Cut 闭唇`、`零撞焦`、`3秒阈值` 绝不可反向阉割物理、人性与景别气场）。
+- **清扫全库亲特写偏置并升级审片第一闸**：同步修正 [cinematic-directing-craft.md](references/director/cinematic-directing-craft.md)（拆分内爆/外扩双轨高潮）、[higgsfield-camera.md](references/director/higgsfield-camera.md)（补入“史诗广角全景/代价后拉”首行）、[shot-rhythm.md](references/director/shot-rhythm.md)（明确外扩史诗 4–6 镜正当性）、[template-general-director-2-5.md](references/compiler/template-general-director-2-5.md)（速览卡落笔前先锁 `主景别战略`），并在 [production-checks.md](references/review/production-checks.md) 独立红队最前端置入 **0. 60 秒闭眼放电影终审（高于一切条文与 lint，L1–L3 一票否决）**；补全回归单测。
+
 ## 2026-11-28 · 补齐「写实武术指导与近战防穿模编舞」并实施动作模块按需分流
 - **新增轻量武指规则卡与写实近战范本**：新增 [fight-choreography.md](references/director/fight-choreography.md)（格斗力学四拍、三层距离转化、短刃/软兵器锁链张力三态/人兽写实近战/水下浅滩冰面介质阻力、以及 AI 事前防穿模武指五律）与单条 20 秒原创范本 [template-melee-example.md](references/compiler/template-melee-example.md)（浅滩断岩·短刃与断链反杀铁甲鳄兽，完整通过合同、预检与节奏三套自动检查）；同步在 [fight-diagnostics.md](references/review/fight-diagnostics.md) 补全写实近战/锁链软化/人兽接触漂移诊断条目。
 - **按需分流、绝不全包一起读**：改造 [load-map.md](references/core/load-map.md) 与 [fight-director.md](references/director/fight-director.md) 动作路由，将原先 5 份打斗文档打包全读拆为“基础双卡（`fight-director` 跳读 + `fight-camera-guide`）＋ 题材互斥分支（写实近战读 `fight-choreography` + `template-melee-example`，奇幻群战读 `template-action-example`，范本二选一不双读；`fight-fight-design` 仅需骨架时读；`fight-diagnostics` 仅审片/返修时读）”，保持 `SKILL.md` 零膨胀。
