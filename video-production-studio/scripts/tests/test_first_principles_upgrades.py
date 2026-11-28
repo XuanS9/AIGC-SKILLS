@@ -764,6 +764,135 @@ class FirstPrinciplesAssetAndStudioCheckTests(unittest.TestCase):
             self.assertIn(phrase, pc_text)
         self.assertIn('高烈度生死危机反木头人红线', pc_text)
 
+    def test_single_shot_gaze_geometry_and_vocative_response_closure_guards(self):
+        # Bad: coaxial closeup + fire in background while speaking toward fire + calls Ember with no post-speech Ember shot
+        bad_83 = '\n'.join([
+            '# Clip 8-3｜视线与闭环反例｜时长：14秒',
+            '```text',
+            '[参考资产]',
+            '@Runa 对应 Runa。',
+            '@Ember巨龙 对应 Ember巨龙。',
+            '',
+            '[角色]',
+            '只有 1 人，不出现其他人：Runa。',
+            '',
+            '[场景]',
+            '外景火海泊位与石岸。场景只含参考所示内容，不增加家具或房间。',
+            '',
+            '[生成目标]',
+            'Runa隔海含泪低语嘱托Ember后举斧。',
+            '',
+            '[具体情节]',
+            '0s-1s｜全景｜视场角84°',
+            '摄影：24mm全画幅等效视角，f/5.6；左侧火海囚舰Ember，中央岸边Runa。',
+            '运镜：固定，不推拉。',
+            '演出：Runa跪立不动。',
+            '',
+            '1s-4.5s｜切至Ember凝望中近景｜视场角47°',
+            '摄影：50mm全画幅等效视角，f/2.8；前景铁栅，中景左侧Ember望向右岸。',
+            '运镜：固定，不推拉。',
+            '演出：Ember伸颈望向右侧石岸。',
+            '',
+            '4.5s-10s｜切至Runa含泪低语特写｜视场角29°',
+            '摄影：85mm全画幅等效视角，f/2.8；摄影机贴近Runa面庞略仰同轴特写，画面中央偏右紧框她面庞，背景左侧虚化翻涌着赤红火海。',
+            '运镜：从第4.5秒起用5.5秒极缓前推约12厘米。',
+            '演出：迎着左侧镜头外火笼方向，Runa热泪滚落极轻低语。',
+            '',
+            '10s-14s｜切至Runa撑轮举斧中景｜视场角63°',
+            '摄影：35mm全画幅等效视角，f/4；前景主缆，中央Runa高举重斧。',
+            '运镜：固定，不推拉。',
+            '演出：Runa高举重斧准备劈缆，末秒稳住不动。',
+            '→ 结束：Runa举斧停稳，镜头静止。',
+            '',
+            '[视觉风格]',
+            '写实暗色影调。火光冷雾。',
+            '',
+            '[镜头]',
+            '摄影基准：ARRI Alexa 65，16:9，Primo 70。各段视场角段内不漂移，一段只做一个主运动。只在指定处切镜，镜头不会自行切换。',
+            '',
+            '[声音]',
+            '对白语言：英语。',
+            '0s-1s｜Runa轻声：{Hm.}',
+            '6.0s-9.2s｜Runa含泪低语：{Live, Ember. Just live.}',
+            '现场声为海风火浪。NO BGM。',
+            '',
+            '[保持一致]',
+            '仅1人。无字幕、无水印。',
+            '```',
+        ])
+        self.assertEqual(contract.check_document(bad_83), ([], 1))
+        warns = contract.boundary_warnings(bad_83)
+        self.assertTrue(any('同轴盯镜风险' in w for w in warns), warns)
+        self.assertTrue(any('说话方向与背景火海倒置风险' in w for w in warns), warns)
+        self.assertTrue(any('点名呼唤缺少听后反应闭环' in w and 'Ember' in w for w in warns), warns)
+
+        # Fixed: off-axis gaze toward upper-left firelight (wagon wheel dark shadow in right background) + post-speech Ember reaction shot
+        good_83 = '\n'.join([
+            '# Clip 8-3｜视线与闭环修复｜时长：15秒',
+            '```text',
+            '[参考资产]',
+            '@Runa 对应 Runa。',
+            '@Ember巨龙 对应 Ember巨龙。',
+            '',
+            '[角色]',
+            '只有 1 人，不出现其他人：Runa。',
+            '',
+            '[场景]',
+            '外景火海泊位与石岸。场景只含参考所示内容，不增加家具或房间。',
+            '',
+            '[生成目标]',
+            'Runa仰望左上方火船含泪低语嘱托Ember，Ember听声悲鸣回应后Runa举斧。',
+            '',
+            '[具体情节]',
+            '0s-1s｜全景｜视场角84°',
+            '摄影：24mm全画幅等效视角，f/5.6；左侧火海囚舰Ember，中央岸边Runa。',
+            '运镜：固定，不推拉。',
+            '演出：Runa跪立不动。',
+            '',
+            '1s-6.5s｜切至Runa仰望左上含泪低语特写｜视场角29°',
+            '摄影：85mm全画幅等效视角，f/2.8；摄影机架于Runa左前略高偏轴斜拍，画面偏右Runa转脸仰望画面左上方镜头外，左前方火船橙光照亮她泪颊，背景右侧为暗影中的翻倒车轮与带血箭杆。',
+            '运镜：从第1秒起用5.5秒极缓前推约12厘米。',
+            '演出：Runa目光死锁左上方镜头外、滚落热泪咬牙含泪吐出低声嘱托。',
+            '',
+            '6.5s-10.5s｜切至船笼Ember听声悲鸣回应中近景｜视场角47°',
+            '摄影：50mm全画幅等效视角，f/2.8；前景单根烧红竖栅贯穿上下遮挡在龙首外侧，中景偏左Ember望向画面右下方石岸方向。',
+            '运镜：固定，不推拉。',
+            '演出：闻母亲低唤，Ember琥珀瞳骤缩发出低沉呜咽悲鸣，龙首贴着滚烫铁条内侧微微低蹭停住撞栏。',
+            '',
+            '10.5s-15s｜切至Runa撑轮举斧中景｜视场角63°',
+            '摄影：35mm全画幅等效视角，f/4；前景主缆，中央Runa高举重斧。',
+            '运镜：固定，不推拉。',
+            '演出：Runa高举重斧准备劈缆，末秒稳住不动。',
+            '→ 结束：Runa举斧停稳，镜头静止。',
+            '',
+            '[视觉风格]',
+            '写实暗色影调。火光冷雾。',
+            '',
+            '[镜头]',
+            '摄影基准：ARRI Alexa 65，16:9，Primo 70。各段视场角段内不漂移，一段只做一个主运动。只在指定处切镜，镜头不会自行切换。',
+            '',
+            '[声音]',
+            '对白语言：英语。',
+            '0s-1s｜Runa轻声：{Hm.}',
+            '2.0s-5.2s｜Runa仰望左上方火笼含泪低语：{Live, Ember. Just live.}',
+            '现场声为海风火浪与低沉龙呜咽。NO BGM。',
+            '',
+            '[保持一致]',
+            '仅1人。无字幕、无水印。',
+            '```',
+        ])
+        self.assertEqual(contract.check_document(good_83), ([], 1))
+        good_warns = contract.boundary_warnings(good_83)
+        for token in ('同轴盯镜风险', '说话方向与背景火海倒置风险', '点名呼唤缺少听后反应闭环', '未写清视线落点方向'):
+            self.assertFalse(any(token in w for w in good_warns), good_warns)
+
+        sd_text = (ROOT / 'references/director/directorial-shot-design.md').read_text(encoding='utf-8')
+        pc_text = (ROOT / 'references/review/production-checks.md').read_text(encoding='utf-8')
+        self.assertIn('视线与背景拓扑锁死律', sd_text)
+        self.assertIn('点名呼唤与核心情感句必须有听后反应闭环', sd_text)
+        self.assertIn('单人说话视线与背景拓扑锁死律', pc_text)
+        self.assertIn('点名呼唤与情感核心句听后反应闭环', pc_text)
+
 
 if __name__ == '__main__':
     unittest.main()

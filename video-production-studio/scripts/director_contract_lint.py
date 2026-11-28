@@ -1399,6 +1399,116 @@ def tail_braking_warnings(text: str) -> list[str]:
     return warnings
 
 
+COAXIAL_CAMERA_RE = re.compile(r'同轴(?:特写|近景|镜头)|正面同轴')
+EXPLICIT_GAZE_DIR_RE = re.compile(
+    r'(?:望向|盯向|盯紧|紧盯|看向|仰望|俯望|俯盯|追望|追锁|直视|直锁|死锁|垂俯|斜望|朝向|面朝|转向|迎向|目光[^，。；]{0,12}(?:落|移|盯|望|看|指|转|锁)|视线[^，。；]{0,12}(?:落|移|盯|望|看|指|转|锁))[^，。；]{0,16}(?:左|右|上|下|前|后|镜头外)'
+)
+BG_FIRE_RE = re.compile(r'背景[^，。；]{0,18}(?:火海|火笼|着火|燃烧囚舰)')
+GAZE_TO_FIRE_RE = re.compile(r'(?:迎着|望向|盯向|看向|仰望|朝向)[^，。；]{0,14}(?:火海|火笼|火船|燃烧囚舰)')
+OFFSCREEN_VOICE_RE = re.compile(r'画外|旁白|独白')
+
+
+def single_shot_gaze_geometry_warnings(text: str) -> list[str]:
+    """Flag single-speaker close-ups that use coaxial framing, lack explicit gaze direction in 摄影：, or put the spoken-to fire/target behind the speaker."""
+    warnings = []
+    for clip in parse_clips(text):
+        blocks = {n: c for n, _, c in split_blocks(clip.body)}
+        cast = cast_names(blocks.get('角色', ''))
+        if not cast:
+            continue
+        segs = [s for s in split_segments(blocks.get('具体情节', '')) if s['full']]
+        lines = [d for d in audio_lines(blocks.get('声音', '')) if not HM.match(d['text'])]
+        for seg in segs:
+            rank = size_rank(seg['size'])
+            if rank is None or rank < CLOSE:
+                continue
+            photo = ' '.join(seg['fields'].get('摄影', []))
+            act = ' '.join(seg['fields'].get('演出', []))
+            # Only check segments where an on-camera speaker is talking
+            active_lines = [
+                d for d in lines
+                if d['start'] < seg['end'] and d['end'] > seg['start']
+                and not OFFSCREEN_VOICE_RE.search(d['speaker'])
+            ]
+            if not active_lines:
+                continue
+            framed_people = [h for h in cast if h in OFFSCREEN_MENTION_RE.sub('', photo)]
+            if len(framed_people) > 1:
+                continue
+            label = f"{clip.name} {seg['start']}s-{seg['end']}s"
+            if COAXIAL_CAMERA_RE.search(photo):
+                warnings.append(
+                    f'{label}: 单人说话特写同轴盯镜风险（“{COAXIAL_CAMERA_RE.search(photo).group(0)}”）：'
+                    '单人向画外对象说话写“同轴特写”易让模型直视镜头；请改为偏轴略仰/略俯，并在 摄影： 明确面朝方向与画面左/右略高/略低镜头外视线落点'
+                )
+            elif not EXPLICIT_GAZE_DIR_RE.search(photo) and not EXPLICIT_GAZE_DIR_RE.search(act):
+                warnings.append(
+                    f'{label}: 单人说话近景/特写未写清视线落点方向：请在 摄影： 正面写明说话人面朝方向与视线落在画面左/右及偏高/偏低镜头外，防模型盯镜头或朝空处自言自语'
+                )
+            if BG_FIRE_RE.search(photo) and GAZE_TO_FIRE_RE.search(photo + ' ' + act):
+                warnings.append(
+                    f'{label}: 说话方向与背景火海倒置风险：演出朝向火海/火笼说话，但 摄影： 却将火海/火笼写在说话人“背景”中；'
+                    '这会导致模型将人物画成背对火海自言自语——应让火海位于镜头外前景侧打亮人脸，背景写反侧暗影/地标'
+                )
+    return warnings
+
+
+def vocative_response_closure_warnings(text: str) -> list[str]:
+    """Flag dialogue that explicitly calls a registered character/creature by name without showing their post-utterance reaction."""
+    warnings = []
+    for clip in parse_clips(text):
+        blocks = {n: c for n, _, c in split_blocks(clip.body)}
+        cast = cast_names(blocks.get('角色', ''))
+        mapped = mapped_names(blocks.get('参考资产', ''))
+        targets: list[tuple[str, str]] = []
+        seen_toks: set[str] = set()
+        for full_name in list(dict.fromkeys(cast + mapped)):
+            en_toks = re.findall(r'[A-Za-z]{3,}', full_name)
+            if en_toks:
+                for tok in en_toks:
+                    if tok not in seen_toks:
+                        seen_toks.add(tok)
+                        targets.append((tok, full_name))
+        if not targets:
+            continue
+        segs = [s for s in split_segments(blocks.get('具体情节', '')) if s['full']]
+        lines = [d for d in audio_lines(blocks.get('声音', '')) if not HM.match(d['text'])]
+        for line in lines:
+            speaker_name = next((c for c in cast if line['speaker'].startswith(c)), None)
+            called = []
+            for tok, full_name in targets:
+                if speaker_name and (tok in speaker_name or full_name == speaker_name):
+                    continue
+                if re.search(rf'\b{re.escape(tok)}\b', line['text']):
+                    called.append((tok, full_name))
+            if not called:
+                continue
+            # Check if the called target is visible during or AFTER the utterance starts
+            for tok, full_name in called:
+                overlap_segs = [s for s in segs if s['start'] < line['end'] and s['end'] > line['start']]
+                after_segs = [s for s in segs if s['start'] >= line['start']]
+                # In-frame during speech (not merely as offscreen mention)
+                in_frame_during = any(
+                    (tok in OFFSCREEN_MENTION_RE.sub('', ' '.join(s['fields'].get('摄影', [])))
+                     or full_name in OFFSCREEN_MENTION_RE.sub('', ' '.join(s['fields'].get('摄影', []))))
+                    for s in overlap_segs
+                )
+                # Cut to target's reaction after speech starts (strictly after the speaking segment starts)
+                speaking_starts = {s['start'] for s in overlap_segs}
+                later_reaction = any(
+                    s['start'] not in speaking_starts
+                    and (tok in OFFSCREEN_MENTION_RE.sub('', ' '.join(s['fields'].get('摄影', [])))
+                         or full_name in OFFSCREEN_MENTION_RE.sub('', ' '.join(s['fields'].get('摄影', []))))
+                    for s in after_segs
+                )
+                if not in_frame_during and not later_reaction:
+                    warnings.append(
+                        f"{clip.name} {line['start']}s-{line['end']}s: 点名呼唤缺少听后反应闭环（台词点名“{tok}”，但开口时及说完后至本条结束均未切出 {tok} 的听后反应镜）："
+                        f'请于台词尾半句 L-Cut 或落音紧接下一镜切出 {tok} 清晰可读的动态听后回应，避免情感核心句沦为单向自言自语'
+                    )
+    return warnings
+
+
 # Clip boundary isolation (narrative-planning.md § Clip 边界隔离). WARN only.
 def boundary_warnings(text: str) -> list[str]:
     warnings = []
@@ -1451,6 +1561,7 @@ def boundary_warnings(text: str) -> list[str]:
             + rigid_occlusion_warnings(text)
             + spatial_carrier_warnings(text) + crisis_freeze_warnings(text)
             + aiming_stall_warnings(text) + tail_braking_warnings(text)
+            + single_shot_gaze_geometry_warnings(text) + vocative_response_closure_warnings(text)
             + variety_warnings(text) + static_flat_warnings(text)
             + risk_warnings(text) + asset_restatement_warnings(text) + offscreen_gaze_warnings(text)
             + addressee_ambiguity_warnings(text) + procedural_filler_warnings(text)
