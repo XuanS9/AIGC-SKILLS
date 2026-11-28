@@ -913,6 +913,15 @@ class FirstPrinciplesAssetAndStudioCheckTests(unittest.TestCase):
         self.assertIn('景别骨架', tpl)
         self.assertIn('4–6 镜大气呼吸', rhythm)
 
+        entry = (ROOT / 'SKILL.md').read_text(encoding='utf-8')
+        sa = (ROOT / 'references/core/sample-approval.md').read_text(encoding='utf-8')
+        wf = (ROOT / 'references/core/studio-workflow.md').read_text(encoding='utf-8')
+        self.assertIn('按批两步法', entry)
+        self.assertIn('本批导演蓝图', entry)
+        self.assertIn('按批两步拍板', sa)
+        self.assertIn('严禁偷改蓝图景别', wf)
+        self.assertIn('本批导演蓝图', wf)
+
 
 if __name__ == '__main__':
     unittest.main()
