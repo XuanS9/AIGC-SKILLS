@@ -14,7 +14,7 @@ description: 接收确认剧本或资产/分镜需求，在授权范围内连续
 
 | 请求 | 走法 |
 |---|---|
-| 整套/按批制作（默认） | **内部两步隔离自动推进**：先出《导演蓝图》自审修零 → 锁死编译 |
+| 整套/按批制作（默认） | **全集蓝图先行**：先成全集 `蓝图/` → 独立红队审零 → 锁死按批编译 |
 | 先给样本/分阶段确认 | 按[推进模式](references/core/sample-approval.md)停等确认 |
 | 单条 Clip / 轻量试片（≤30秒） | 读[速查卡](references/core/quick-single-clip.md)＋[契约](references/compiler/video-prompt-contract.md)，跑 `studio_check.py` |
 | 仅资产/分镜/提示词或局部修改 | 按[最小加载](references/core/load-map.md)读对应产线与[局部回查](references/core/studio-workflow.md#局部修改与依赖回查) |
@@ -22,7 +22,7 @@ description: 接收确认剧本或资产/分镜需求，在授权范围内连续
 
 完整制作先读[说明](README.md)、[工作流](references/core/studio-workflow.md)、[推进模式](references/core/sample-approval.md)、[工作区](references/core/project-workspace.md)与[最小加载](references/core/load-map.md)，不整包预读。
 
-## 2. 主流程：全片规划 → 按批双产线 → 复核交付
+## 2. 主流程：规划 → 资产 → 全集蓝图 → 编译交付
 
 1. **接收与规划（intake → planning）**：读源稿、人物档案、`project.md` 与 `asset-registry.json`；锁[配时节拍](references/director/beat-budget.md)，按[全片规划与分批交付](references/director/narrative-planning.md#全片规划与分批交付)定场景、批次、成片顺序与共享资产候选，无新增资产则跳过资产步骤。
 2. **产线 A · 资产与空间设计**：
