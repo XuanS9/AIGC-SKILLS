@@ -40,6 +40,7 @@ def clip_document(name):
 EXAMPLES = [
     ('template-general-director-2-5-examples.md', 3, [16, 16, 14]),
     ('template-full-performance-example.md', 1, [30]),
+    ('template-melee-example.md', 1, [20]),
     ('spatial-layout.md', 2, [6, 6]),
     ('template-ensemble-reaction.md', 1, [10]),
 ]

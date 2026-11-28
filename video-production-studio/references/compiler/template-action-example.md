@@ -1,6 +1,6 @@
 # 动作演出范本：小师妹·五法归墟（当前格式，两条 Clip）
 
-> 本范本把原「小师妹六段仙法」四段式长稿改写成当前块结构。原稿六招挤在一条 30 秒里，按 [一条只做一件事](template-general-director-2-5.md#模型可读性higgsfield--dreamina-seedance-25-标准) 拆成两条：Clip 1-1 是前三招（经文、凤凰、陨星），Clip 1-2 是后三招（裂隙、鲲鹏、归墟）。两条都按 [Clip 边界隔离](../director/narrative-planning.md#clip-边界隔离强制) 开场和收尾。格式规则见 [跨类型导演模板](template-general-director-2-5.md)，剧情演出范本见 [完整演出范本](template-full-performance-example.md)。
+> 本范本为**奇幻法术与远程群战范本**（写实冷兵器、近身格斗、锁链或人兽肉搏请改读 [写实近战演出范本](template-melee-example.md)，两范本二选一、不双读）。把原「小师妹六段仙法」四段式长稿改写成当前块结构。原稿六招挤在一条 30 秒里，按 [一条只做一件事](template-general-director-2-5.md#模型可读性higgsfield--dreamina-seedance-25-标准) 拆成两条：Clip 1-1 是前三招（经文、凤凰、陨星），Clip 1-2 是后三招（裂隙、鲲鹏、归墟）。两条都按 [Clip 边界隔离](../director/narrative-planning.md#clip-边界隔离强制) 开场和收尾。格式规则见 [跨类型导演模板](template-general-director-2-5.md)，剧情演出范本见 [完整演出范本](template-full-performance-example.md)。
 >
 > 学的是动作因果：起手与发力 → 对手响应 → 主体闪避或接续 → 可见命中或落空 → 空间与环境结果 → 下一招入口，以及实体破坏怎样累积。仙侠题材、招式数、配色和秒数只属本例，新任务按自己的剧情决定。本例尚未实际生成，生成效果待验证。
 

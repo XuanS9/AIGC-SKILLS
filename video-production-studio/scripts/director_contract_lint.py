@@ -1262,6 +1262,143 @@ def kinship_pronoun_warnings(text: str) -> list[str]:
     return warnings
 
 
+CARRIER_SHIP_CTX_RE = re.compile(r'囚舰|战船|大船|货船|舰上|船上|中甲板|甲板货井|船舱|船尾')
+CARRIER_SHORE_CTX_RE = re.compile(r'卸料岸|石岸|码头|岸边|岸上|泊位|黑水|海水')
+CARRIER_PAYLOAD_ASSET_RE = re.compile(r'笼|囚笼|铁笼')
+CARRIER_SHIP_ASSET_RE = re.compile(r'(?:囚舰|战舰|战船|货船|大船|木船|帆船|火船|船只|船体|舰|舟|艇)(?:$|[^\u4e00-\u9fff])')
+CARRIER_PROP_FALSE_SHIP_RE = re.compile(r'斧|销|锚|缆|绳|牌|桨|刀|矛|剑|钉|钩')
+
+EXTREME_CRISIS_CTX_RE = re.compile(r'火海|火笼|着火[^，。；]{0,6}笼|熊熊燃烧|烈焰|惨叫|凄厉|绝望|死拽|嘶喊|撕裂')
+CRISIS_FREEZE_FACE_RE = re.compile(
+    r'双唇(?:紧|死)抿[^，。；]{0,8}(?:全程静默|不发一声|静默)|全程静默|僵立不动|僵立在[^，。；]{0,8}一步未退'
+)
+
+AIMING_SEG_RE = re.compile(r'端弩|举弩|托紧[^，。；]{0,12}弩|瞄准|平瞄|俯瞄|瞄向|套死|绞盘弩[^，。；]{0,16}上弦|上弦瞄')
+RELEASE_EVENT_RE = re.compile(r'扣动|扣机|射出|离槽|离弦|击中|命中|撕裂|贯入|扎入|扎进|砸爆|发射|开火|放箭')
+
+TAIL_HIGH_SPEED_RE = re.compile(r'狂奔|猛扑|扑向|冲向|冲过|冲锋|疾奔|飞奔|同步[^，。；]{0,8}跟移|拼命扑')
+TAIL_SETTLE_SPAN_RE = re.compile(
+    r'第?\s*(\d+(?:\.\d+)?)\s*(?:s|秒)?\s*[至到-]\s*(\d+(?:\.\d+)?)\s*(?:s|秒)[^，。；]{0,16}(?:收稳|稳住|停稳|停住|静止|不动)'
+)
+TAIL_LAST_SETTLE_RE = re.compile(
+    r'(?:最后|末)\s*(\d+(?:\.\d+)?)\s*(?:s|秒)[^，。；]{0,12}(?:收稳|稳住|停稳|停住|静止|不动)'
+)
+
+
+def spatial_carrier_warnings(text: str) -> list[str]:
+    """Flag cross-medium clips (e.g. cage on a ship near shore) that drop the host carrier asset from [参考资产]."""
+    warnings = []
+    for clip in parse_clips(text):
+        blocks = {n: c for n, _, c in split_blocks(clip.body)}
+        refs = mapped_names(blocks.get('参考资产', ''))
+        if not refs:
+            continue
+        has_payload = any(CARRIER_PAYLOAD_ASSET_RE.search(r) for r in refs)
+        has_ship_ref = any(
+            CARRIER_SHIP_ASSET_RE.search(r) and not CARRIER_PROP_FALSE_SHIP_RE.search(r)
+            for r in refs
+        )
+        full_prose = '\n'.join(blocks.get(k, '') for k in ('参考资产', '场景', '具体情节'))
+        if has_payload and not has_ship_ref and CARRIER_SHIP_CTX_RE.search(full_prose) and CARRIER_SHORE_CTX_RE.search(full_prose):
+            warnings.append(
+                f'{clip.name}: 物理宿主载体脱落风险：[参考资产] 绑定了囚笼等被载物，正文同时涉及船/舰甲板与岸边/泊位跨介质关系，'
+                '但 [参考资产] 未绑定船/舰载体资产；多图模型极易把船上的笼子直接放到岸上导致空间逻辑崩塌——参考超限时宁可降级小道具，不可删掉宿主载体'
+            )
+    return warnings
+
+
+def crisis_freeze_warnings(text: str) -> list[str]:
+    """Flag extreme life-or-death crisis clips where a protagonist close-up is frozen by closed-lip stillness."""
+    warnings = []
+    for clip in parse_clips(text):
+        blocks = {n: c for n, _, c in split_blocks(clip.body)}
+        scene_all = blocks.get('生成目标', '') + '\n' + blocks.get('具体情节', '')
+        crisis_hits = set(EXTREME_CRISIS_CTX_RE.findall(scene_all))
+        if len(crisis_hits) < 2:
+            continue
+        people = re.search(r'只有\s*(\d+)\s*人', blocks.get('角色', ''))
+        people_n = int(people.group(1)) if people else None
+        for seg in split_segments(blocks.get('具体情节', '')):
+            if not seg['full']:
+                continue
+            photo_line = ' '.join(seg['fields'].get('摄影', []))
+            expr_line = ' '.join(seg['fields'].get('演出', []))
+            if not is_face_closeup_segment(seg['size'], photo_line, expr_line, people_n):
+                continue
+            hit = CRISIS_FREEZE_FACE_RE.search(photo_line + ' ' + expr_line)
+            if hit:
+                warnings.append(
+                    f"{clip.name} {seg['start']}s-{seg['end']}s: 高烈度生死危机反木头人预警（“{hit.group(0)}”）："
+                    '角色正面临火烧/绝境/拉扯等极端危机，严禁机械套用 L-Cut 闭唇僵立模板导致演成面瘫发呆；'
+                    '请改为肉眼剧烈可读的崩泪挣扎/生理痛颤，或回源授权补入极短本能呼喊'
+                )
+    return warnings
+
+
+def aiming_stall_warnings(text: str) -> list[str]:
+    """Flag clips with prolonged or repeated aiming shots without any weapon release/firing payoff."""
+    warnings = []
+    for clip in parse_clips(text):
+        blocks = {n: c for n, _, c in split_blocks(clip.body)}
+        segs = [s for s in split_segments(blocks.get('具体情节', '')) if s['full']]
+        story = segs[1:] if segs and segs[0]['start'] == 0 and segs[0]['end'] <= Decimal('1.5') else segs
+        if not story:
+            continue
+        full_action = '\n'.join(
+            ' '.join(s['fields'].get('摄影', []) + s['fields'].get('演出', []))
+            for s in story
+        )
+        if RELEASE_EVENT_RE.search(full_action):
+            continue
+        aim_segs = []
+        for s in story:
+            seg_text = ' '.join(s['fields'].get('摄影', []) + s['fields'].get('演出', []))
+            if AIMING_SEG_RE.search(seg_text):
+                aim_segs.append((s['start'], s['end'], s['end'] - s['start']))
+        long_aims = [a for a in aim_segs if a[2] >= Decimal('3.5')]
+        if len(aim_segs) >= 2 or long_aims:
+            total_aim = sum((a[2] for a in aim_segs), Decimal(0))
+            warnings.append(
+                f'{clip.name}: 杀机时钟预警（瞄准而不发空转）：本条有 {len(aim_segs)} 段纯瞄准/上弦镜（累计 {total_aim} 秒）且整条未扣机发射；'
+                '既拖沓节奏又违背战术常识——请压缩干瞄、后置到目标暴露瞬间再举械锁靶，或将释放结果并入同条'
+            )
+    return warnings
+
+
+def tail_braking_warnings(text: str) -> list[str]:
+    """Flag tail shots that pack high-speed running/lunging with <1.0s settle time (causes mid-action tail frames)."""
+    warnings = []
+    for clip in parse_clips(text):
+        blocks = {n: c for n, _, c in split_blocks(clip.body)}
+        segs = [s for s in split_segments(blocks.get('具体情节', '')) if s['full']]
+        if not segs:
+            continue
+        last = segs[-1]
+        length = last['end'] - last['start']
+        tail_body = ' '.join(
+            last['fields'].get('摄影', []) + last['fields'].get('运镜', []) + last['fields'].get('演出', [])
+        )
+        speed_hit = TAIL_HIGH_SPEED_RE.search(tail_body)
+        if not speed_hit:
+            continue
+        settle_secs = None
+        m_span = TAIL_SETTLE_SPAN_RE.search(tail_body)
+        if m_span:
+            settle_secs = Decimal(m_span.group(2)) - Decimal(m_span.group(1))
+        else:
+            m_last = TAIL_LAST_SETTLE_RE.search(tail_body)
+            if m_last:
+                settle_secs = Decimal(m_last.group(1))
+        if (settle_secs is not None and settle_secs < Decimal('1.0')) or (length < Decimal('4.0') and (settle_secs is None or settle_secs < Decimal('1.2'))):
+            detail = f'仅留 {settle_secs} 秒收稳' if settle_secs is not None else '未留足 ≥1.2 秒落地稳姿'
+            warnings.append(
+                f"{clip.name} {last['start']}s-{last['end']}s: 尾镜高速位移刹停不足风险（“{speed_hit.group(0)}”，段长 {length} 秒且{detail}）："
+                'Seedance 极易在尾帧停在奔跑/扑冲进行中的动态模糊帧，导致无法衔接下条 Clip；'
+                '请将位移前移并拆出独立 2–3 秒静态到位/锁靶尾镜，或留足 ≥1.2 秒明确落地停稳姿态'
+            )
+    return warnings
+
+
 # Clip boundary isolation (narrative-planning.md § Clip 边界隔离). WARN only.
 def boundary_warnings(text: str) -> list[str]:
     warnings = []
@@ -1312,6 +1449,8 @@ def boundary_warnings(text: str) -> list[str]:
             warnings.append(f'{prev.name}→{nxt.name}: 尾镜{pb[-1][0]}与首镜{shown}相近且未写换角度/换对象；边界应明显换镜头')
     return (warnings + craft_warnings(text) + literal_activation_warnings(text) + optical_scale_anchor_warnings(text)
             + rigid_occlusion_warnings(text)
+            + spatial_carrier_warnings(text) + crisis_freeze_warnings(text)
+            + aiming_stall_warnings(text) + tail_braking_warnings(text)
             + variety_warnings(text) + static_flat_warnings(text)
             + risk_warnings(text) + asset_restatement_warnings(text) + offscreen_gaze_warnings(text)
             + addressee_ambiguity_warnings(text) + procedural_filler_warnings(text)

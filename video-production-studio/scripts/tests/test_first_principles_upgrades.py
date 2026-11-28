@@ -618,6 +618,152 @@ class FirstPrinciplesAssetAndStudioCheckTests(unittest.TestCase):
         errs_stray, _ = contract.check_document(stray)
         self.assertTrue(any('未归属内容' in e for e in errs_stray), errs_stray)
 
+    def test_first_principles_clip82_four_root_cause_guards(self):
+        # 1) Spatial carrier omission, 2) extreme-crisis closed-lip freeze,
+        # 3) prolonged/repeated aiming stall without release, 4) tail sprint <1.0s settle.
+        bad_clip = '\n'.join([
+            '# Clip 8-2｜根因回归测试｜时长：15秒',
+            '```text',
+            '[参考资产]',
+            '@Runa 对应 Runa。',
+            '@卡里 对应 卡里。',
+            '@Grimr 对应 Grimr。',
+            '@断柄登船重斧 对应 断柄登船重斧。',
+            '@重型运龙囚笼 对应 重型运龙囚笼。本段状态：于左侧泊位囚舰中甲板货井熊熊燃烧。',
+            '@烬港海门泊位与卸料岸 对应 烬港海门泊位与卸料岸。',
+            '',
+            '[角色]',
+            '只有 3 人，不出现其他人：Runa、卡里、Grimr。',
+            '',
+            '[场景]',
+            '外景火海泊位与卸料岸。场景只含参考所示内容，不增加家具或房间。',
+            '',
+            '[生成目标]',
+            '火海绝望中Grimr端弩瞄准，卡里死拽苦劝，Runa甩手猛扑死角。',
+            '',
+            '[具体情节]',
+            '0s-1s｜全景｜视场角84°',
+            '摄影：24mm全画幅等效视角，f/5.6；左侧泊位囚舰着火铁笼，中央卸料岸Runa与卡里，右侧Grimr。',
+            '运镜：固定，不推拉。',
+            '演出：三人静定不动。',
+            '',
+            '1s-4.8s｜切至Grimr端弩瞄准特写｜视场角29°',
+            '摄影：85mm全画幅等效视角，f/2.8；右侧货箱暗影中Grimr托紧手弩平瞄左下方。',
+            '运镜：用3.8秒缓推约12厘米。',
+            '演出：Grimr独眼半眯稳托步兵手弩瞄向左下方。',
+            '',
+            '4.8s-8.8s｜切至Runa闭唇特写｜视场角29°',
+            '摄影：85mm全画幅等效视角，f/2.8；前景右侧卡里死拽她衣袖，画面偏左Runa双唇紧抿全程静默。',
+            '运镜：固定，不推拉。',
+            '演出：火海烈焰中Runa双唇死抿不发一声、僵立在血泥里一步未退，眼睫微颤。',
+            '',
+            '8.8s-12.0s｜切至高台绞盘弩上弦中景｜视场角63°',
+            '摄影：35mm全画幅等效视角，f/4；右上方高台绞盘弩咯吱上弦俯瞄火笼。',
+            '运镜：用3.2秒缓慢上推约15厘米。',
+            '演出：绞盘铁齿咯吱上弦瞄向火笼。',
+            '',
+            '12.0s-15.0s｜切至扑向死角中景｜视场角63°',
+            '摄影：35mm全画幅等效视角，f/4；前景左侧车轴石桩，右侧Runa持斧猛扑向左前方死角。',
+            '运镜：第12.0秒至14.4秒同步向左跟移约1.4米，第14.4秒至15.0秒镜头收稳不动。',
+            '演出：Runa踩溅血泥拼命猛扑冲过石面抵近死角。',
+            '→ 结束：Runa扑抵死角喘息，镜头收稳。',
+            '',
+            '[视觉风格]',
+            '写实暗色影调。火光冷雾。',
+            '',
+            '[镜头]',
+            '摄影基准：ARRI Alexa 65，16:9，Primo 70。各段视场角段内不漂移，一段只做一个主运动。只在指定处切镜，镜头不会自行切换。',
+            '',
+            '[声音]',
+            '对白语言：英语。',
+            '0s-1s｜卡里轻声：{Hm.}',
+            '5.0s-8.5s｜画外卡里嘶喊：{Leave it!}',
+            '现场声为烈焰呼啸。NO BGM。',
+            '',
+            '[保持一致]',
+            '仅3人。无字幕、无水印。',
+            '```',
+        ])
+        self.assertEqual(contract.check_document(bad_clip), ([], 1))
+        warns = contract.boundary_warnings(bad_clip)
+        self.assertTrue(any('物理宿主载体脱落风险' in w for w in warns), warns)
+        self.assertTrue(any('高烈度生死危机反木头人预警' in w for w in warns), warns)
+        self.assertTrue(any('杀机时钟预警' in w for w in warns), warns)
+        self.assertTrue(any('尾镜高速位移刹停不足风险' in w for w in warns), warns)
+
+        # Clean fixed version: binds @王室改装囚舰, emotional breakdown instead of closed-lip freeze,
+        # short single lock-on at tail (settled independent tail shot) -> zero of the 4 warnings.
+        good_clip = '\n'.join([
+            '# Clip 8-2｜根因修复通过｜时长：14秒',
+            '```text',
+            '[参考资产]',
+            '@Runa 对应 Runa。',
+            '@卡里 对应 卡里。',
+            '@Grimr 对应 Grimr。',
+            '@王室改装囚舰 对应 王室改装囚舰。本段状态：漂浮于左侧深水泊位，高耸船舷与中甲板货井托住着火铁笼，船尾粗缆跨黑水连向岸上石桩。',
+            '@重型运龙囚笼 对应 重型运龙囚笼。本段状态：稳置于左侧漂浮囚舰中甲板货井熊熊燃烧。',
+            '@烬港海门泊位与卸料岸 对应 烬港海门泊位与卸料岸。',
+            '',
+            '[角色]',
+            '只有 3 人，不出现其他人：Runa、卡里、Grimr。',
+            '',
+            '[场景]',
+            '外景火海泊位与卸料岸，十余步深黑海水隔开岸边石桩与漂浮在海面的高舷囚舰。场景只含参考所示内容，不增加家具或房间。',
+            '',
+            '[生成目标]',
+            '卡里死拽崩泪挣扎的Runa，Runa甩手抓斧冲抵车轴死角，暗影Grimr顺势抬弩锁死准备扣机。',
+            '',
+            '[具体情节]',
+            '0s-1s｜全景｜视场角84°',
+            '摄影：24mm全画幅等效视角，f/5.6；左侧深黑海水上漂浮高舷囚舰与船中火笼，中央岸边石桩前Runa与卡里，右侧Grimr。',
+            '运镜：固定，不推拉。',
+            '演出：三人静定不动。',
+            '',
+            '1s-6s｜切至Runa崩泪挣扎特写｜视场角29°',
+            '摄影：85mm全画幅等效视角，f/2.8；前景右侧卡里死拽她衣袖，画面偏左Runa满眼通红泪水决堤、拼命前倾挣扯。',
+            '运镜：从第1秒起用5秒随她剧烈挣扎微手持跟近约12厘米。',
+            '演出：火海烈焰映脸，Runa眼眶爆红滚泪、眉心痛苦挤紧、胸口剧烈抽搐喘息、咬颤下唇拼命朝左侧海面火舰前扑挣扯。',
+            '',
+            '6s-11.5s｜切至甩手冲抵车轴死角中景｜视场角63°',
+            '摄影：35mm全画幅等效视角，f/4；前景左侧石桩与翻车车轴，右侧Runa甩脱卡里抓起48厘米断柄重斧扑抵车轴死角跪稳。',
+            '运镜：第6.0秒至10.0秒向左跟移约1.4米，第10.0秒至11.5秒稳住。',
+            '演出：Runa甩脱卡里抓斧快步冲抵车轴死角，第10.0秒单膝重重跪稳车轮两寸前握紧重斧抬头喘息。',
+            '',
+            '11.5s-14.0s｜切至东侧暗影Grimr抬弩锁靶特写｜视场角29°',
+            '摄影：85mm全画幅等效视角，f/2.8；右侧货箱暗影孤灯旁Grimr顺着她冲出掩体的身影猛然抬起手弩指向左下方，背景左侧火光虚化。',
+            '运镜：固定，不推拉。',
+            '演出：Grimr独眼寒光一凝，伤掌顺势压上锻铁扳机稳稳锁住左下方目标，第13.0秒至14.0秒全臂稳如铁石蓄势待发。',
+            '→ 结束：Grimr在货箱孤灯暗影中稳托步兵手弩、食指压实扳机，镜头静止。',
+            '',
+            '[视觉风格]',
+            '写实暗色影调。火光冷雾。',
+            '',
+            '[镜头]',
+            '摄影基准：ARRI Alexa 65，16:9，Primo 70。各段视场角段内不漂移，一段只做一个主运动。只在指定处切镜，镜头不会自行切换。',
+            '',
+            '[声音]',
+            '对白语言：英语。',
+            '0s-1s｜卡里轻声：{Hm.}',
+            '1.5s-5.5s｜画外卡里嘶喊：{Leave it!}',
+            '现场声为烈焰呼啸与湿靴踏泥声。NO BGM。',
+            '',
+            '[保持一致]',
+            '仅3人。无字幕、无水印。',
+            '```',
+        ])
+        self.assertEqual(contract.check_document(good_clip), ([], 1))
+        good_warns = contract.boundary_warnings(good_clip)
+        for token in ('物理宿主载体脱落风险', '高烈度生死危机反木头人预警', '杀机时钟预警', '尾镜高速位移刹停不足风险'):
+            self.assertFalse(any(token in w for w in good_warns), good_warns)
+
+        # Rules are anchored in narrative-planning.md & production-checks.md
+        np_text = (ROOT / 'references/director/narrative-planning.md').read_text(encoding='utf-8')
+        pc_text = (ROOT / 'references/review/production-checks.md').read_text(encoding='utf-8')
+        for phrase in ('物理宿主载体绑定律', '尾镜物理刹停律', '杀机时钟律'):
+            self.assertIn(phrase, np_text)
+            self.assertIn(phrase, pc_text)
+        self.assertIn('高烈度生死危机反木头人红线', pc_text)
+
 
 if __name__ == '__main__':
     unittest.main()

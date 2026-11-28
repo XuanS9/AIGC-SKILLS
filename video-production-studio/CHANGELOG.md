@@ -2,6 +2,14 @@
 
 本文件记录核心架构演进里程碑；具体现行规则以 `SKILL.md` 及 `references/` 下各唯一负责模块为准。
 
+## 2026-11-28 · 补齐「写实武术指导与近战防穿模编舞」并实施动作模块按需分流
+- **新增轻量武指规则卡与写实近战范本**：新增 [fight-choreography.md](references/director/fight-choreography.md)（格斗力学四拍、三层距离转化、短刃/软兵器锁链张力三态/人兽写实近战/水下浅滩冰面介质阻力、以及 AI 事前防穿模武指五律）与单条 20 秒原创范本 [template-melee-example.md](references/compiler/template-melee-example.md)（浅滩断岩·短刃与断链反杀铁甲鳄兽，完整通过合同、预检与节奏三套自动检查）；同步在 [fight-diagnostics.md](references/review/fight-diagnostics.md) 补全写实近战/锁链软化/人兽接触漂移诊断条目。
+- **按需分流、绝不全包一起读**：改造 [load-map.md](references/core/load-map.md) 与 [fight-director.md](references/director/fight-director.md) 动作路由，将原先 5 份打斗文档打包全读拆为“基础双卡（`fight-director` 跳读 + `fight-camera-guide`）＋ 题材互斥分支（写实近战读 `fight-choreography` + `template-melee-example`，奇幻群战读 `template-action-example`，范本二选一不双读；`fight-fight-design` 仅需骨架时读；`fight-diagnostics` 仅审片/返修时读）”，保持 `SKILL.md` 零膨胀。
+
+## 2026-11-28 · 第一性原理四项底层防漏升级：宿主载体、高危反木头人、杀机时钟与尾镜物理刹停
+- **堵死四类系统性审查盲区**：针对实测中单条 Clip 暴露的“把船上笼子放到岸上、看着孩子被烧却闭唇僵立、瞄准半天不射、尾镜狂奔仅留 0.6s 收稳导致半动作截断”四重硬伤，在 [narrative-planning.md](references/director/narrative-planning.md)、[director-compiler.md](references/compiler/director-compiler.md) 与 [production-checks.md](references/review/production-checks.md)（独立红队五只眼睛 P0 硬打回条款）确立四条第一性原理定律：① **物理宿主载体绑定律**（船/舰等空间载体属 P0 不可裁剪拓扑锚，压参考数时宁可降级小道具也不删船留孤笼）；② **高烈度生死危机反木头人红线**（L-Cut 闭唇仅用于克制倾听文戏，至亲遇险/绝命拉扯严禁套用闭唇僵立模板冻结活人情绪，同步补齐上游 `screenplay-studio/references/07-script-review.md` 危机本能呼喊审稿）；③ **杀机时钟律**（射手锁靶不悬停干瞄 >3s 或跨半条 Clip 不射，同条不叠两段纯瞄空转）；④ **尾镜物理刹停律**（高速奔跑/扑冲/跟移不得硬塞进 3–4s 短尾镜且只留 `<1.0s` 急刹，须拆出独立静态到位/锁靶尾镜或留足 `≥1.2s` 落地稳姿）。
+- **脚本自动拦截与单测回归**：在 `scripts/director_contract_lint.py` 新增 `spatial_carrier_warnings`、`crisis_freeze_warnings`、`aiming_stall_warnings` 与 `tail_braking_warnings` 四项自动检测并串联至 `boundary_warnings()`，在 `scripts/tests/test_first_principles_upgrades.py` 补全失败/通过全量回归单测。
+
 ## 2026-11-27 · 必读摄影与导演工艺补入「高冲击视角与动力学机位工具箱」
 - **合理触发、克制选用**：在摄影规范主卡 [higgsfield-camera.md](references/director/higgsfield-camera.md) 增设「高冲击视角与动力学机位工具箱」，将 **FPV 穿行/俯冲、第一人称主观 POV、虫视/贴地极低仰拍、正顶上帝俯拍、绑身镜头（Snorricam）、希区柯克滑动变焦（Dolly Zoom）、急推/高速甩镜、荷兰角/贴脸鱼眼、穿物过障视角** 纳入主流程决策菜单，明确“动机先于奇观、昂贵子弹不滥射”的戏剧触发条件与 Seedance 2.5 稳定可执行写法及防翻车红线；同步在首次必读的 [cinematic-directing-craft.md](references/director/cinematic-directing-craft.md) §3/§6、[fight-camera-guide.md](references/director/fight-camera-guide.md) 高强度档位与 [load-map.md](references/core/load-map.md) 自动路由建立直连（并按需联接 [higgsfield-camera-catalog.md](references/director/higgsfield-camera-catalog.md)）。
 - **脚本识别与单测回归**：更新 `scripts/director_contract_lint.py` 补全对希区柯克变焦、绑身镜头、子弹时间、虫视、鱼眼、第一人称主观 POV 的识别（防误报全固定平视惰性），并在 `scripts/tests/test_cinematic_directing_craft.py` 补全回归单测。
