@@ -6,8 +6,8 @@
 - **新增轻量武指规则卡与写实近战范本**：新增 [fight-choreography.md](references/director/fight-choreography.md)（格斗力学四拍、三层距离转化、短刃/软兵器锁链张力三态/人兽写实近战/水下浅滩冰面介质阻力、以及 AI 事前防穿模武指五律）与单条 20 秒原创范本 [template-melee-example.md](references/compiler/template-melee-example.md)（浅滩断岩·短刃与断链反杀铁甲鳄兽，完整通过合同、预检与节奏三套自动检查）；同步在 [fight-diagnostics.md](references/review/fight-diagnostics.md) 补全写实近战/锁链软化/人兽接触漂移诊断条目。
 - **按需分流、绝不全包一起读**：改造 [load-map.md](references/core/load-map.md) 与 [fight-director.md](references/director/fight-director.md) 动作路由，将原先 5 份打斗文档打包全读拆为“基础双卡（`fight-director` 跳读 + `fight-camera-guide`）＋ 题材互斥分支（写实近战读 `fight-choreography` + `template-melee-example`，奇幻群战读 `template-action-example`，范本二选一不双读；`fight-fight-design` 仅需骨架时读；`fight-diagnostics` 仅审片/返修时读）”，保持 `SKILL.md` 零膨胀。
 
-## 2026-11-29 · 第一性原理再补两项 P0 审片硬规：单人视线与背景拓扑锁死、点名呼唤听后反应闭环
-- **堵死“没看着对方说＋被呼唤者无反应”盲区**：针对 `Clip 8-3` 实测中暴露的“写 `同轴特写` 且把火海错放背景导致背对目标自言自语、说完 `Live, Ember. Just live.` 后未切 Ember 听后回应”两项硬伤，在 [directorial-shot-design.md](references/director/directorial-shot-design.md) 与 [production-checks.md](references/review/production-checks.md) 红队「叙事因果眼 / 场记眼」确立两条 P0 硬规：**单人说话视线与背景拓扑锁死律**（单人向画外目标说话须在 `摄影：` 正面写明朝向＋左/右偏高/偏低视线落点，禁 `同轴特写` 盯镜头及把画外目标/火海错塞背景）与**点名呼唤与情感核心句听后反应闭环律**（台词点名呼唤画外对象后须于尾半句 L-Cut 或下一镜切出其动态听后回应）。
+## 2026-11-29 · 第一性原理再补三项 P0 审片硬规：关系同框全景优先、单人视线与背景拓扑锁死、点名呼唤听后反应闭环
+- **堵死“拆成单人盒对空气说＋被呼唤者无反应”盲区**：针对 `Clip 8-3` 实测暴露的导演调度问题，在 [directorial-shot-design.md](references/director/directorial-shot-design.md) 与 [production-checks.md](references/review/production-checks.md) 红队「叙事因果眼 / 场记眼 / 导演眼」确立三条 P0 硬规：① **关系与物理阻隔优先同框全景律**（人兽隔海诀别、悬殊体量或物理阻隔本身即核心冲突时，严禁机械拆成互不见面的单人 85mm 特写正反打，须优先用深焦纵深全景/过肩双主体同框拍清“谁在隔着什么对谁说”，再辅以特写与回应镜）；② **单人说话视线与背景拓扑锁死律**（单人向画外目标说话须在 `摄影：` 正面写明朝向＋左/右偏高/偏低视线落点，禁 `同轴特写` 盯镜头及把画外目标/火海错塞背景）；③ **点名呼唤与情感核心句听后反应闭环律**（台词点名呼唤对象后须切出其动态听后回应）。
 - **脚本自动拦截与单测回归**：在 `scripts/director_contract_lint.py` 新增 `single_shot_gaze_geometry_warnings` 与 `vocative_response_closure_warnings` 并接入 `boundary_warnings()`，在 `scripts/tests/test_first_principles_upgrades.py` 补全回归单测。
 
 ## 2026-11-28 · 第一性原理四项底层防漏升级：宿主载体、高危反木头人、杀机时钟与尾镜物理刹停

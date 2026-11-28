@@ -889,8 +889,10 @@ class FirstPrinciplesAssetAndStudioCheckTests(unittest.TestCase):
         sd_text = (ROOT / 'references/director/directorial-shot-design.md').read_text(encoding='utf-8')
         pc_text = (ROOT / 'references/review/production-checks.md').read_text(encoding='utf-8')
         self.assertIn('视线与背景拓扑锁死律', sd_text)
+        self.assertIn('关系与物理阻隔优先同框全景律', sd_text)
         self.assertIn('点名呼唤与核心情感句必须有听后反应闭环', sd_text)
         self.assertIn('单人说话视线与背景拓扑锁死律', pc_text)
+        self.assertIn('关系与物理阻隔优先同框全景律', pc_text)
         self.assertIn('点名呼唤与情感核心句听后反应闭环', pc_text)
 
 
