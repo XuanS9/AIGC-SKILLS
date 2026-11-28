@@ -916,11 +916,12 @@ class FirstPrinciplesAssetAndStudioCheckTests(unittest.TestCase):
         entry = (ROOT / 'SKILL.md').read_text(encoding='utf-8')
         sa = (ROOT / 'references/core/sample-approval.md').read_text(encoding='utf-8')
         wf = (ROOT / 'references/core/studio-workflow.md').read_text(encoding='utf-8')
-        self.assertIn('按批两步法', entry)
-        self.assertIn('本批导演蓝图', entry)
-        self.assertIn('按批两步拍板', sa)
+        self.assertIn('内部两步隔离自动推进', entry)
+        self.assertIn('导演蓝图', entry)
+        self.assertIn('先蓝图自审', sa)
         self.assertIn('严禁偷改蓝图景别', wf)
         self.assertIn('本批导演蓝图', wf)
+        self.assertIn('声画张力与传声物理', pc)
 
 
 if __name__ == '__main__':

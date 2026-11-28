@@ -14,8 +14,8 @@ description: 接收确认剧本或资产/分镜需求，在授权范围内连续
 
 | 请求 | 走法 |
 |---|---|
-| 整套/按批制作（默认） | **按批两步法**：先交 1 屏《本批导演蓝图》拍板 → 锁死后再编译提示词 |
-| 全自动连续制作 | 第 2 节连续推进（内部仍隔离先蓝图→再编译） |
+| 整套/按批制作（默认） | **内部两步隔离自动推进**：先成《导演蓝图》自审修零 → 锁死后再编译提示词（不停等） |
+| 先给样本/分阶段确认 | 按[推进模式](references/core/sample-approval.md)停等确认后再展开 |
 | 单条 Clip / 轻量试片（≤30秒） | 读[速查卡](references/core/quick-single-clip.md)＋[契约](references/compiler/video-prompt-contract.md)，跑 `studio_check.py` |
 | 仅资产/分镜/提示词或局部修改 | 按[最小加载](references/core/load-map.md)读对应产线与[局部回查](references/core/studio-workflow.md#局部修改与依赖回查) |
 | 重写剧情、对白或揭示顺序 | 回 **`screenplay-studio`** 授权修订并回写后继续 |
